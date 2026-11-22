@@ -1,0 +1,56 @@
+// DOM adapter checks event wiring and state transitions; this is not browser QA.
+import vm from 'node:vm';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import * as importer from '../dist/data-import.mjs';
+const elements=new Map();
+function el(id) {
+  if(!elements.has(id))elements.set(id,{
+    value:'',checked:false,hidden:false,events:{},
+    addEventListener(t,fn){this.events[t]=fn;},scrollIntoView(){},querySelector(){return null;},
+    querySelectorAll(s){return id==='group-controls'&&s==='select'?this.selects||[]:[];},
+    set innerHTML(s){
+      this.html=s;
+      if(id==='group-controls')this.selects=[...s.matchAll(/<select[^>]*>(.*?)<\/select>/g)].map(m=>{
+        const os=[...m[1].matchAll(/<option(.*?)>(.*?)<\/option>/g)];
+        return {value:(os.find(o=>o[1].includes('selected'))||os[0])?.[2]||''};
+      });
+      if(['file-sheet','rename-from'].includes(id)){
+        const os=[...s.matchAll(/<option value="([^"]*)"([^>]*)>/g)];
+        this.value=(os.find(o=>o[2].includes('selected'))||os[0])?.[1]||'';
+      }
+    },get innerHTML(){return this.html||'';}
+  });
+  return elements.get(id);
+}
+const ctx=vm.createContext({...importer,document:{getElementById:el},setTimeout,clearTimeout,console,Blob,URL,ArrayBuffer,Uint8Array});
+vm.runInContext(fs.readFileSync(new URL('../dist/vendor/xlsx.full.min.js',import.meta.url),'utf8'),ctx);
+el('has-time').checked=true;el('test').value='welch';
+vm.runInContext(fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8').replace(/^import .*;\n/,''),ctx);
+let buffer;
+if(process.env.APP_TEST_WORKBOOK){
+  const b=fs.readFileSync(process.env.APP_TEST_WORKBOOK);buffer=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
+}else{
+  buffer=vm.runInContext(`
+    const labels=['','','','','',...Array(6).fill('PIN'),...Array(3).fill('XXX'),...Array(6).fill('VASS')];
+    const rows=[['source'],['signal'],['','Mean','Std Dev','Mean','Std Dev'],[],labels,
+      ...Array.from({length:101},(_,i)=>[i+1,...Array.from({length:19},(_,c)=>i+c)])];
+    const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(rows),'Data');
+    XLSX.write(book,{type:'array',bookType:'xlsx'});
+  `,ctx);
+}
+await el('data-file').events.change({target:{files:[{name:'example.xlsx',size:buffer.byteLength,arrayBuffer:async()=>buffer}],value:''}});
+assert.equal(el('file-error').hidden,true,el('file-error').textContent);
+assert.equal(el('header-row').value,'5');assert.equal(el('data-start').value,'6');
+assert.equal(el('file-time-mode').value,'normalize');
+assert.equal(vm.runInContext('imported.columns.filter(c=>c.included).length',ctx),15);
+el('rename-from').value='PIN';el('rename-to').value='条件A';el('rename-group').onclick();
+assert.equal(vm.runInContext('imported.columns.filter(c=>c.name==="条件A").length',ctx),6);
+el('file-columns').events.change({target:{dataset:{useColumn:'11'},checked:false}});
+el('apply-file').onclick();
+assert.equal(vm.runInContext('trimMatrix().length',ctx),102);
+assert.equal(vm.runInContext('trimMatrix()[0].length',ctx),15);
+assert.equal(vm.runInContext('groups.join(",")',ctx),'条件A,XXX,VASS');
+assert.equal(vm.runInContext('trimMatrix()[0].filter(v=>v==="XXX").length',ctx),2);
+assert.equal(vm.runInContext('imported.rows[4][5]',ctx),'PIN');
+console.log('Group workflow passed: row 5 detection, bulk rename, column exclusion, editable table and source preservation.');

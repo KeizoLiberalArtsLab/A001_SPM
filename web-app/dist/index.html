@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><span class="badge">ブラウザ内で解析</span></header>
+<main>
+  <div class="intro"><div><p class="eyebrow">波形の違いを、見える結果に。</p><h1>ファイルを読み込んで、SPM解析。</h1><p class="lede">Excel・CSVの内容を確認し、グループ間の波形の差を解析できます。</p></div><a href="#guide" class="text-link">入力方法を見る</a></div>
+  <section class="card input-card" aria-labelledby="input-title">
+    <div class="section-head"><div><h2 id="input-title">データ入力</h2><p>先頭行はグループ名。1列が1人・1試行、1行が同じ時点の値です。</p></div><div class="actions"><button id="sample">サンプルを試す</button><button id="clear" class="subtle">表をクリア</button></div></div>
+    <div class="file-import">
+      <label class="file-label">Excel / CSVを読み込む<input id="data-file" type="file" accept=".xlsx,.xls,.csv,.tsv"></label>
+      <p class="muted">.xlsx / .xls / .csv / .tsv（20 MBまで）。ファイルはブラウザ内で読み込みます。</p>
+      <p id="file-status" role="status" aria-live="polite"></p><p id="file-error" role="alert" hidden></p>
+      <div id="file-panel" hidden>
+        <div class="import-controls"><label id="sheet-field">シート<select id="file-sheet"></select></label><label id="encoding-field" hidden>CSV文字コード<select id="file-encoding"><option value="auto">自動（UTF-8 / Shift_JIS）</option><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option><option value="utf-16le">UTF-16 LE</option></select></label><label id="delimiter-field" hidden>区切り文字<select id="file-delimiter"><option value="auto">自動</option><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option></select></label></div>
+        <div class="preview-head"><h3>ファイル内容のプレビュー</h3><span id="preview-shape" class="muted"></span></div>
+        <p class="muted">プレビューを確認し、「解析用の表に反映」を押してください。反映するまでは、下の入力表と解析対象は切り替わりません。</p>
+        <div class="raw-preview"><table id="file-preview" aria-label="読み込んだファイルの内容"></table></div>
+        <div class="preview-pager"><button id="preview-prev" class="small">前の50行</button><span id="preview-page" class="muted"></span><button id="preview-next" class="small">次の50行</button></div>
+        <div class="import-controls"><label>グループ名の行<input id="header-row" type="number" min="1" value="1"></label><label>データ開始行<input id="data-start" type="number" min="2" value="2"></label><label>データ終了行<input id="data-end" type="number" min="2"></label></div>
+        <p id="layout-note" class="muted"></p>
+        <div class="import-controls"><label>横軸の扱い<select id="file-time-mode"><option value="source">A列の値を時間として使用</option><option value="normalize">A列は行番号として扱い、0〜100%に設定</option><option value="none">時間列なし（波形のみ）。横軸は0〜100%</option></select></label></div>
+        <section class="column-config" aria-labelledby="column-title"><h3 id="column-title">グループ名・解析する列を確認</h3>
+          <p class="muted">グループ名のない列は最初は選択しません。平均・標準偏差などの集計列を含めず、解析に使う波形列を選んでください。同じグループ名に変更すると1つの群にまとまります。</p>
+          <div class="rename-controls"><label>変更するグループ<select id="rename-from"></select></label><label>新しいグループ名<input id="rename-to" type="text" placeholder="例：条件A"></label><button id="rename-group">グループ名を一括変更</button></div>
+          <div class="raw-preview column-list"><table><thead><tr><th>解析に使用</th><th>元ファイルの列</th><th>元のグループ名</th><th>解析で使うグループ名</th></tr></thead><tbody id="file-columns"></tbody></table></div>
+          <div id="import-group-summary" class="chips"></div><p id="column-edit-status" class="muted" role="status" aria-live="polite"></p>
+        </section>
+        <p class="muted">行番号は元ファイルのプレビューに対応します。従来のColab用Excelはグループ名5行目・データ開始6行目を候補として設定します。名前の変更と列の選択は「解析用の表に反映」で適用され、元ファイルは変更しません。</p>
+        <p id="formula-note" class="muted" hidden>数式は再計算せず、ファイルに保存済みの計算結果を読み込みます。値が保存されていない数式セルは「#未計算」と表示します。</p>
+        <button id="apply-file" class="import-apply">解析用の表に反映</button><span id="applied-file" class="muted"></span>
+      </div>
+    </div>
+    <div class="grid-toolbar"><span>Excelの表をコピーし、左上のセルを選んで貼り付け</span><div class="actions"><button id="add-column" class="small">列を追加</button><button id="add-rows" class="small">行を追加</button></div></div>
+    <div id="grid-wrap" class="grid-wrap"><table id="grid" aria-label="波形データ入力表"></table></div>
+    <div class="grid-footer"><label class="check"><input id="has-time" type="checkbox" checked>先頭列を時間として使う</label><span id="shape">データ未入力</span></div>
+    <div class="below-grid"><div id="group-summary" class="chips"></div><p id="data-hint" class="muted">時間列を使わない場合は、横軸を0〜100%に設定します。</p></div>
+    <details id="paste-box"><summary>まとめて貼り付ける入力欄を使う</summary><p class="muted">スマートフォンなどでセルへの貼り付けが難しい場合に使えます。</p><textarea id="paste-text" rows="5" placeholder="時間 (%)&#9;A群&#9;A群&#9;B群&#9;B群&#10;0&#9;10&#9;11&#9;12&#9;13" aria-label="表全体の貼り付け欄"></textarea><button id="apply-paste">入力表に反映</button></details>
+  </section>
+  <div class="workspace">
+    <aside class="card settings"><h2>解析設定</h2><label>検定方法<select id="test"><option value="paired">対応あり t検定</option><option value="welch">Welchのt検定（対応なし）</option><option value="student">Studentのt検定（対応なし・等分散）</option><option value="anova">一元配置ANOVA（対応なし・等分散）</option></select></label><p id="test-note" class="muted"></p>
+      <fieldset id="group-picker"><legend>比較するグループ</legend><div id="group-controls"></div></fieldset>
+      <div id="pairing"><label class="check"><input id="paired-confirm" type="checkbox">両群が同じ被験者順で並んでいる</label><p class="muted">各群の左から1列目同士、2列目同士…をペアにします。</p></div>
+      <label>有意水準 α<select id="alpha"><option value="0.05">0.05</option><option value="0.01">0.01</option><option value="0.1">0.10</option></select></label>
+      <div id="posthoc-wrap" hidden><label class="check"><input id="posthoc" type="checkbox">事後比較を行う（Bonferroni補正）</label><p class="muted">ANOVAが有意な場合に、全ペアを両側・等分散t検定で比較します。群間の多重比較はα / 比較数で補正します。</p><p class="muted">SPMの事後比較は近似的手法です。<a href="https://spm1d.org/spm1d-v0.4/doc/PostHoc/anova.html" target="_blank" rel="noopener">公式説明</a></p></div>
+      <details class="plot-settings"><summary>グラフの表示設定</summary><label>タイトル<input id="plot-title" type="text" value="Waveform comparison"></label><label>横軸ラベル<input id="xlabel" type="text" value="Time (%)"></label><label>縦軸ラベル<input id="ylabel" type="text" value="Value"></label></details>
+      <button id="run" class="primary">SPM解析を実行</button><button id="cancel" hidden>解析を中止</button><p class="muted engine-note">初回の解析ではエンジンの読み込みに時間がかかります。インターネット接続が必要です。</p>
+    </aside>
+    <section class="card results" aria-labelledby="results-title"><div class="section-head"><h2 id="results-title">解析結果</h2><span id="result-tag" class="tag">未解析</span></div><p id="status" role="status" aria-live="polite"></p><div id="error" role="alert" hidden></div>
+      <div id="empty-result" class="empty-result"><span class="empty-wave">∿</span><h3>波形の比較を、ここから。</h3><p>表にデータを貼り付け、解析を実行してください。<br>平均波形とSPM統計量、有意区間を表示します。</p><button id="sample-second">サンプルで入力を試す</button></div>
+      <div id="result-content" hidden></div>
+    </section>
+  </div>
+  <section id="guide" class="card guide"><h2>入力のポイント</h2><div class="guide-grid"><div><h3>グループ名を先頭行に</h3><p>同じ名前の列を同じ群として扱います。時間列を使う場合、先頭セルは「時間 (%)」などにしてください。</p></div><div><h3>各列には1つの波形</h3><p>各群2列以上、3時点以上が必要です。時間は等間隔の昇順で入力します。空欄の自動補間や観測の自動除外はしません。</p></div><div><h3>独立した観測を使う</h3><p>同じ被験者の複数試行を独立した被験者として扱わないようにしてください。ANOVAは対応なしの1要因に対応しています。</p></div></div></section>
+</main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js"></script>
+</body></html>
