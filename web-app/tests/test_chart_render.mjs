@@ -6,10 +6,25 @@ import {makeAxis,tickLabel} from '../dist/plot-axis.mjs';
 const source=fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
 const fn=source.slice(source.indexOf('function chartSVG('),source.indexOf('function clusterTable('));
 test('chart uses zero ticks, manual bounds and clips plotted data',()=>{
- const context={makeAxis,tickLabel,plotCounter:0,plotSettings:{},result:{x:[0,50,100]},snapshot:{xlabel:'time (%)'},esc:String,num:String};
+ const context={makeAxis,tickLabel,plotCounter:0,plotSettings:{},result:{x:[0,50,100]},snapshot:{xlabel:'time (%)'},esc:String,num:(v,d=3)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d})};
  vm.createContext(context);vm.runInContext(fn,context);
  const args={series:[{values:[12,18,25],name:'A',color:'blue'}],title:'Mean',ylabel:'Value'};
  let svg=context.chartSVG(args);assert(Number(svg.match(/data-axis-min="([^"]+)"/)[1])>0);assert(svg.includes('data-data-min="12"'));assert(svg.includes('overflow="hidden"'));assert(svg.includes('time (%)'));
  context.plotCounter=0;context.plotSettings={0:{min:-10,max:20,step:10}};
  svg=context.chartSVG(args);assert(svg.includes('data-axis-min="-10"'));assert(svg.includes('data-axis-max="20"'));assert(svg.includes('>10</text>'));
+});
+
+test('horizontal axis stays at zero to 100 for a partial input range',()=>{
+ const context={makeAxis,tickLabel,plotCounter:0,plotSettings:{},result:{x:[20,50,80]},snapshot:{xlabel:'time (%)'},esc:String,num:String};
+ vm.createContext(context);vm.runInContext(fn,context);
+ const svg=context.chartSVG({series:[{values:[1,2,3],color:'blue'}],title:'Mean',ylabel:'Value'});
+ assert(svg.includes('>0</text>'));assert(svg.includes('>100</text>'));
+ assert(svg.includes('M221.60,'));
+});
+test('cluster table rounds displayed endpoints without changing source precision',()=>{
+ const context={num:(v,d=3)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d}),esc:String,pLabel:String};
+ vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function clusterTable('),source.indexOf('function plotSection(')),context);
+ const cluster={start:12.34,end:67.89,p:.01,significant:true};
+ const html=context.clusterTable({clusters:[cluster]});
+ assert(html.includes('<td>12</td><td>68</td>'));assert.equal(cluster.start,12.34);assert.equal(cluster.end,67.89);
 });

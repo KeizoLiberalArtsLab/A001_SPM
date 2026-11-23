@@ -288,12 +288,12 @@ function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, yl
   const all=series.flatMap(s=>s.values).concat(...lower,...upper,threshold===undefined?[]:[threshold,...(twoTailed?[-threshold]:[])]);
   const axis=makeAxis(all,settings),lo=axis.min,hi=axis.max;
   const axisTicks=axis.ticks;
-  const X=v=>p.l+(v-x[0])/(x.at(-1)-x[0])*(w-p.l-p.r),Y=v=>h-p.b-(v-lo)/(hi-lo)*(h-p.t-p.b);
+  const X=v=>p.l+v/100*(w-p.l-p.r),Y=v=>h-p.b-(v-lo)/(hi-lo)*(h-p.t-p.b);
   const path=values=>values.map((v,i)=>`${i?'L':'M'}${X(x[i]).toFixed(2)},${Y(v).toFixed(2)}`).join(' ');
   let s=`<svg class="plot" xmlns="http://www.w3.org/2000/svg" data-plot-id="${plotId}" data-data-min="${all.reduce((a,b)=>Math.min(a,b),Infinity)}" data-data-max="${all.reduce((a,b)=>Math.max(a,b),-Infinity)}" data-axis-min="${lo}" data-axis-max="${hi}" data-axis-step="${axis.step}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="${w}" height="${h}" fill="white"/><g font-family="sans-serif" font-size="14" fill="#526980"><text x="${p.l}" y="22" font-size="16" font-weight="600" fill="#192c40">${esc(title.length>70?title.slice(0,67)+'…':title)}</text>`;
   named.forEach((srs,i)=>{const lx=p.l+(i%4)*180,ly=45+Math.floor(i/4)*22;s+=`<path d="M${lx} ${ly-4}h16" stroke="${srs.color}" stroke-width="3"/><text x="${lx+22}" y="${ly}">${esc(srs.name.length>18?srs.name.slice(0,17)+'…':srs.name)}</text>`;});
   for(const yv of axisTicks)s+=`<path d="M${p.l} ${Y(yv)}H${w-p.r}" stroke="${yv===0?'#9aabbc':'#e7edf4'}"/><text x="${p.l-12}" y="${Y(yv)+5}" text-anchor="end">${esc(tickLabel(yv))}</text>`;
-  for(let i=0;i<=5;i++){const xv=x[0]+(x.at(-1)-x[0])*i/5;s+=`<text x="${X(xv)}" y="${h-p.b+26}" text-anchor="middle">${esc(num(xv,2))}</text>`;}
+  for(let i=0;i<=5;i++){const xv=100*i/5;s+=`<text x="${X(xv)}" y="${h-p.b+26}" text-anchor="middle">${esc(num(xv,2))}</text>`;}
   s+=`<svg x="${p.l}" y="${p.t}" width="${w-p.l-p.r}" height="${h-p.t-p.b}" viewBox="${p.l} ${p.t} ${w-p.l-p.r} ${h-p.t-p.b}" overflow="hidden">`;
   clusters.filter(c=>c.significant).forEach(c=>{s+=`<rect x="${X(c.start)}" y="${p.t}" width="${Math.max(.5,X(c.end)-X(c.start))}" height="${h-p.b-p.t}" fill="#efc44c" fill-opacity=".23"/>`;});
   lower.forEach((v,j)=>{const points=v.map((a,i)=>`${X(x[i])},${Y(a)}`).concat(upper[j].map((a,i)=>`${X(x[i])},${Y(a)}`).reverse()).join(' ');s+=`<polygon points="${points}" fill="${series[j].color}" fill-opacity=".13"/>`;});
@@ -304,7 +304,7 @@ function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, yl
 function clusterTable(test, adjusted=false) {
   const significant=test.clusters.filter(c=>c.significant);
   if(!significant.length)return '<p class="muted">この検定では有意区間は検出されませんでした。</p>';
-  return `<div class="table-scroll"><table class="results-table"><thead><tr><th>開始</th><th>終了</th><th>${adjusted?'補正後クラスターp値':'クラスターp値'}</th></tr></thead><tbody>${significant.map(c=>`<tr><td>${num(c.start)}</td><td>${num(c.end)}</td><td>${esc(pLabel(adjusted?c.pAdjusted:c.p))}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-scroll"><table class="results-table"><thead><tr><th>開始</th><th>終了</th><th>${adjusted?'補正後クラスターp値':'クラスターp値'}</th></tr></thead><tbody>${significant.map(c=>`<tr><td>${num(c.start,0)}</td><td>${num(c.end,0)}</td><td>${esc(pLabel(adjusted?c.pAdjusted:c.p))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function plotSection(id,title,svg,caption='') {return `<section class="chart-card"><h3>${esc(title)}</h3><div id="${id}">${svg}</div>${caption}<div class="chart-actions"><button data-svg="${id}">SVGを保存</button><button data-png="${id}">PNGを保存</button></div></section>`;}
 function renderResults() {
@@ -316,7 +316,7 @@ function renderResults() {
   const legend=`<div class="legend">${result.groups.map((g,i)=>`<span><i class="swatch" style="background:${colors[i%colors.length]}"></i>${esc(g.name)}</span>`).join('')}</div><p class="muted">帯は各群の点ごとの95%信頼区間（Studentのt分布）。黄色は主検定の有意区間です。${isT?'':'ANOVAの有意区間は、少なくとも1群が異なる区間を示します。'}</p>`;
   html+=plotSection('mean-plot',snapshot.title+' — 平均波形と95%信頼区間',meanSvg,legend);
   html+=plotSection('spm-plot',isT?'SPM {t}':'SPM {F}',chartSVG({series:[{values:main.statistic,color:'#245b8c'}],threshold:main.threshold,clusters:main.clusters,title:isT?'SPM t statistic':'SPM F statistic',ylabel:isT?'SPM {t}':'SPM {F}',twoTailed:isT}),'<p class="muted">赤の破線はSPMの臨界値です。波形の全時点に対する推論を行っています。</p>');
-  html+='<h3 style="margin-top:24px">有意区間</h3>'+clusterTable(main);
+  html+='<h3 style="margin-top:24px">有意区間</h3><p class="muted">開始・終了は四捨五入した整数で表示します。グラフの有意区間とCSV・JSONには元の精度の値を使用します。</p>'+clusterTable(main);
   if(result.posthocSkipped)html+='<p class="notice">ANOVAが有意でないため、事後比較は実行していません。</p>';
   if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+clusterTable(t,true);});}
   if(result.warnings.length)html+=`<p class="notice">解析ライブラリからのメッセージ：\n${result.warnings.map(esc).join('\n')}</p>`;
