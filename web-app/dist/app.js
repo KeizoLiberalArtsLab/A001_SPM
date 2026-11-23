@@ -247,7 +247,22 @@ $('group-controls').addEventListener('change', ()=> {
   invalidate();selected=$('test').value==='anova'?[...$('group-controls').querySelectorAll('input:checked')].map(x=>x.dataset.group):[...$('group-controls').querySelectorAll('select')].map(x=>x.value);
 });
 $('sample').onclick=sample;$('sample-second').onclick=sample;
-$('clear').onclick=()=>{invalidate();cells=initialCells();selected=[];$('error').hidden=true;renderGrid();};
+$('clear').onclick=()=>{
+  invalidate();clearTimeout(changeTimer);
+  // Discard pending reads too, so a late file load cannot restore the preview.
+  fileSequence++;imported=undefined;previewPage=0;
+  $('data-file').value='';$('file-panel').hidden=true;$('file-error').hidden=true;
+  ['file-status','file-preview','file-columns','import-group-summary','applied-file','preview-shape','preview-page','column-edit-status','layout-note'].forEach(id=>$(id).textContent='');
+  ['file-sheet','rename-from'].forEach(id=>$(id).innerHTML='');
+  $('rename-to').value='';$('apply-file').disabled=true;
+  ['header-row','data-start','data-end'].forEach(id=>{$(id).value='';$(id).max='';});
+  $('file-encoding').value='auto';$('file-delimiter').value='auto';$('file-time-mode').value='source';
+  $('formula-note').hidden=true;
+  $('preview-prev').disabled=true;$('preview-next').disabled=true;
+  $('paste-text').value='';$('has-time').checked=true;
+  cells=Array.from({length:102},()=>Array(7).fill(''));selected=[];$('error').hidden=true;renderGrid();
+  $('status').textContent='データ入力をすべてクリアしました。';
+};
 $('add-column').onclick=()=>{if(cells[0].length>=maxCols)return;invalidate();cells.forEach(r=>r.push(''));renderGrid([0,cells[0].length-1]);};
 $('add-rows').onclick=()=>{invalidate();for(let i=0;i<20&&cells.length<maxRows;i++)cells.push(Array(cells[0].length).fill(''));renderGrid([cells.length-20,0]);};
 $('apply-paste').onclick=()=>applyPaste($('paste-text').value,0,0,true);

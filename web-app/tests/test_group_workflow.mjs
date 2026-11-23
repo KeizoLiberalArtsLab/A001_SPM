@@ -26,7 +26,7 @@ function el(id) {
 const ctx=vm.createContext({...importer,document:{getElementById:el},setTimeout,clearTimeout,console,Blob,URL,ArrayBuffer,Uint8Array});
 vm.runInContext(fs.readFileSync(new URL('../dist/vendor/xlsx.full.min.js',import.meta.url),'utf8'),ctx);
 el('has-time').checked=true;el('test').value='welch';
-vm.runInContext(fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8').replace(/^import .*;\n/,''),ctx);
+vm.runInContext(fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,''),ctx);
 let buffer;
 if(process.env.APP_TEST_WORKBOOK){
   const b=fs.readFileSync(process.env.APP_TEST_WORKBOOK);buffer=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
@@ -54,3 +54,33 @@ assert.equal(vm.runInContext('groups.join(",")',ctx),'条件A,XXX,VASS');
 assert.equal(vm.runInContext('trimMatrix()[0].filter(v=>v==="XXX").length',ctx),2);
 assert.equal(vm.runInContext('imported.rows[4][5]',ctx),'PIN');
 console.log('Group workflow passed: row 5 detection, bulk rename, column exclusion, editable table and source preservation.');
+
+function assertCleared() {
+  assert.equal(vm.runInContext('imported',ctx),undefined);
+  assert.equal(el('file-panel').hidden,true);
+  assert.equal(el('file-error').hidden,true);
+  assert.equal(el('file-status').textContent,'');
+  assert.equal(el('file-preview').textContent,'');
+  assert.equal(el('applied-file').textContent,'');
+  assert.equal(el('apply-file').disabled,true);
+  assert.equal(vm.runInContext('cells.every(row=>row.every(v=>v===""))',ctx),true);
+  assert.equal(vm.runInContext('trimMatrix().length',ctx),0);
+  assert.equal(vm.runInContext('groups.length',ctx),0);
+  assert.equal(vm.runInContext('selected.length',ctx),0);
+  for(const id of ['paste-text','rename-to','header-row','data-start','data-end'])assert.equal(el(id).value,'');
+  assert.equal(el('has-time').checked,true);
+}
+el('clear').onclick();assertCleared();
+for(const apply of [false,true]) {
+  const csv=new TextEncoder().encode('Time,A,A,B,B\n0,1,2,3,4\n50,2,3,4,5\n100,3,4,5,6').buffer;
+  const file={name:'example.csv',size:csv.byteLength,arrayBuffer:async()=>csv};
+  await el('data-file').events.change({target:{files:[file],value:''}});
+  assert.equal(el('file-panel').hidden,false);
+  if(apply)el('apply-file').onclick();
+  el('clear').onclick();assertCleared();
+  // A read finishing after clear must not bring the file back.
+  let finish;
+  const pending=el('data-file').events.change({target:{files:[{...file,arrayBuffer:()=>new Promise(resolve=>{finish=resolve;})}],value:''}});
+  el('clear').onclick();finish(csv);await pending;assertCleared();
+}
+console.log('Clear workflow passed: Excel, CSV preview/applied data, reload and pending read cancellation.');
