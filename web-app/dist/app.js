@@ -1,9 +1,12 @@
+import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable} from './data-import.mjs';
 const $ = id => document.getElementById(id);
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cells = [], groups = [], selected = [], engine, result, snapshot, busy = false;
 let changeTimer;
+let plotSettings = {};
+let plotCounter = 0;
 let imported, previewPage=0, fileSequence=0;
 const maxRows = 2002, maxCols = 201;
 
@@ -120,8 +123,7 @@ $('apply-file').onclick=()=>{
     const table=prepareColumnTable(imported.rows,Number($('header-row').value),Number($('data-start').value),Number($('data-end').value),imported.columns,$('file-time-mode').value);
     invalidate();clearTimeout(changeTimer);$('error').hidden=true;$('file-error').hidden=true;selected=[];
     $('has-time').checked=true;
-    if($('file-time-mode').value!=='source')$('xlabel').value='Time (%)';
-    else $('xlabel').value='Time (input units)';
+    $('xlabel').value='time (%)';
     if(!imported.csv)$('plot-title').value=$('file-sheet').value;
     const width=table[0].length;cells=Array.from({length:Math.max(8,table.length)},(_,r)=>Array.from({length:Math.max(7,width)},(_,c)=>table[r]?.[c]??''));
     renderGrid();$('applied-file').textContent=`${imported.name} の選択範囲を反映しました。`;
@@ -250,7 +252,8 @@ $('add-column').onclick=()=>{if(cells[0].length>=maxCols)return;invalidate();cel
 $('add-rows').onclick=()=>{invalidate();for(let i=0;i<20&&cells.length<maxRows;i++)cells.push(Array(cells[0].length).fill(''));renderGrid([cells.length-20,0]);};
 $('apply-paste').onclick=()=>applyPaste($('paste-text').value,0,0,true);
 $('has-time').onchange=()=>{invalidate();refreshGroups();};$('test').onchange=testChanged;
-['alpha','posthoc','plot-title','xlabel','ylabel'].forEach(id=>$(id).addEventListener('change',invalidate));
+['alpha','posthoc'].forEach(id=>$(id).addEventListener('change',invalidate));
+$('apply-plot-labels').onclick=()=>{if(result){snapshot.title=$('plot-title').value;snapshot.xlabel=$('xlabel').value;snapshot.ylabel=$('ylabel').value;renderResults();}};
 $('cancel').onclick=stopEngine;
 $('run').onclick=()=> {
   clearTimeout(changeTimer);refreshGroups();$('error').hidden=true;
@@ -260,7 +263,7 @@ $('run').onclick=()=> {
   if(test==='paired'&&!$('paired-confirm').checked){showError('両群が同じ被験者順に並んでいることを確認し、チェックを入れてください。');return;}
   const payload={cells:matrix,hasTime:$('has-time').checked,test,groups:[...selected],alpha:+$('alpha').value,pairedConfirmed:$('paired-confirm').checked,posthoc:$('posthoc').checked};
   snapshot={payload,title:$('plot-title').value,xlabel:$('xlabel').value,ylabel:$('ylabel').value,at:new Date().toISOString()};
-  result=undefined;$('result-content').hidden=true;$('empty-result').hidden=true;$('result-tag').textContent='解析中';setBusy(true);
+  plotSettings={};result=undefined;$('result-content').hidden=true;$('empty-result').hidden=true;$('result-tag').textContent='解析中';setBusy(true);
   if(!engine){
     engine=new Worker('./worker.js');
     engine.onmessage=({data})=>{
@@ -279,20 +282,24 @@ function download(name, content, type='text/plain;charset=utf-8') {
 function num(v,digits=3){return Number(v).toLocaleString('en-US',{maximumFractionDigits:digits});}
 function pLabel(p){return p<.001?'< 0.001':num(p,4);}
 function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, ylabel, twoTailed=false}) {
+  const plotId=plotCounter++, settings=plotSettings[plotId]||{};
   const named=series.filter(s=>s.name),legendRows=Math.ceil(named.length/4);
   const w=820,h=370+legendRows*22,p={l:78,r:24,t:52+legendRows*22,b:65}, x=result.x;
   const all=series.flatMap(s=>s.values).concat(...lower,...upper,threshold===undefined?[]:[threshold,...(twoTailed?[-threshold]:[])]);
-  let lo=all.reduce((a,b)=>Math.min(a,b),Infinity),hi=all.reduce((a,b)=>Math.max(a,b),-Infinity);const span=hi-lo||1;lo-=span*.13;hi+=span*.13;
+  const axis=makeAxis(all,settings),lo=axis.min,hi=axis.max;
+  const axisTicks=axis.ticks;
   const X=v=>p.l+(v-x[0])/(x.at(-1)-x[0])*(w-p.l-p.r),Y=v=>h-p.b-(v-lo)/(hi-lo)*(h-p.t-p.b);
   const path=values=>values.map((v,i)=>`${i?'L':'M'}${X(x[i]).toFixed(2)},${Y(v).toFixed(2)}`).join(' ');
-  let s=`<svg class="plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="${w}" height="${h}" fill="white"/><g font-family="sans-serif" font-size="14" fill="#526980"><text x="${p.l}" y="22" font-size="16" font-weight="600" fill="#192c40">${esc(title.length>70?title.slice(0,67)+'…':title)}</text>`;
+  let s=`<svg class="plot" xmlns="http://www.w3.org/2000/svg" data-plot-id="${plotId}" data-data-min="${all.reduce((a,b)=>Math.min(a,b),Infinity)}" data-data-max="${all.reduce((a,b)=>Math.max(a,b),-Infinity)}" data-axis-min="${lo}" data-axis-max="${hi}" data-axis-step="${axis.step}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="${w}" height="${h}" fill="white"/><g font-family="sans-serif" font-size="14" fill="#526980"><text x="${p.l}" y="22" font-size="16" font-weight="600" fill="#192c40">${esc(title.length>70?title.slice(0,67)+'…':title)}</text>`;
   named.forEach((srs,i)=>{const lx=p.l+(i%4)*180,ly=45+Math.floor(i/4)*22;s+=`<path d="M${lx} ${ly-4}h16" stroke="${srs.color}" stroke-width="3"/><text x="${lx+22}" y="${ly}">${esc(srs.name.length>18?srs.name.slice(0,17)+'…':srs.name)}</text>`;});
-  for(let i=0;i<=5;i++){const xv=x[0]+(x.at(-1)-x[0])*i/5,yv=lo+(hi-lo)*i/5;s+=`<path d="M${p.l} ${Y(yv)}H${w-p.r}" stroke="#e7edf4"/><text x="${p.l-12}" y="${Y(yv)+5}" text-anchor="end">${esc(num(yv,2))}</text><text x="${X(xv)}" y="${h-p.b+26}" text-anchor="middle">${esc(num(xv,2))}</text>`;}
+  for(const yv of axisTicks)s+=`<path d="M${p.l} ${Y(yv)}H${w-p.r}" stroke="${yv===0?'#9aabbc':'#e7edf4'}"/><text x="${p.l-12}" y="${Y(yv)+5}" text-anchor="end">${esc(tickLabel(yv))}</text>`;
+  for(let i=0;i<=5;i++){const xv=x[0]+(x.at(-1)-x[0])*i/5;s+=`<text x="${X(xv)}" y="${h-p.b+26}" text-anchor="middle">${esc(num(xv,2))}</text>`;}
+  s+=`<svg x="${p.l}" y="${p.t}" width="${w-p.l-p.r}" height="${h-p.t-p.b}" viewBox="${p.l} ${p.t} ${w-p.l-p.r} ${h-p.t-p.b}" overflow="hidden">`;
   clusters.filter(c=>c.significant).forEach(c=>{s+=`<rect x="${X(c.start)}" y="${p.t}" width="${Math.max(.5,X(c.end)-X(c.start))}" height="${h-p.b-p.t}" fill="#efc44c" fill-opacity=".23"/>`;});
   lower.forEach((v,j)=>{const points=v.map((a,i)=>`${X(x[i])},${Y(a)}`).concat(upper[j].map((a,i)=>`${X(x[i])},${Y(a)}`).reverse()).join(' ');s+=`<polygon points="${points}" fill="${series[j].color}" fill-opacity=".13"/>`;});
   if(threshold!==undefined){for(const z of [threshold,...(twoTailed?[-threshold]:[])])s+=`<path d="M${p.l} ${Y(z)}H${w-p.r}" stroke="#c25757" stroke-width="1.5" stroke-dasharray="6 4"/>`;s+=`<text x="${w-p.r}" y="42" text-anchor="end" fill="#a44747">${twoTailed?'t':'F'}* = ${num(threshold)}</text>`;}
   series.forEach(t=>{s+=`<path d="${path(t.values)}" fill="none" stroke="${t.color}" stroke-width="2.5"/>`;});
-  s+=`<path d="M${p.l} ${p.t}V${h-p.b}H${w-p.r}" fill="none" stroke="#bdcbd9"/><text x="${(p.l+w-p.r)/2}" y="${h-12}" text-anchor="middle">${esc(snapshot.xlabel)}</text><text transform="translate(20 ${(p.t+h-p.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;return s;
+  s+=`</svg><path d="M${p.l} ${p.t}V${h-p.b}H${w-p.r}" fill="none" stroke="#bdcbd9"/><text x="${(p.l+w-p.r)/2}" y="${h-12}" text-anchor="middle">${esc(snapshot.xlabel)}</text><text transform="translate(20 ${(p.t+h-p.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;return s;
 }
 function clusterTable(test, adjusted=false) {
   const significant=test.clusters.filter(c=>c.significant);
@@ -302,6 +309,7 @@ function clusterTable(test, adjusted=false) {
 function plotSection(id,title,svg,caption='') {return `<section class="chart-card"><h3>${esc(title)}</h3><div id="${id}">${svg}</div>${caption}<div class="chart-actions"><button data-svg="${id}">SVGを保存</button><button data-png="${id}">PNGを保存</button></div></section>`;}
 function renderResults() {
   $('empty-result').hidden=true;$('result-content').hidden=false;$('result-tag').textContent='解析完了';$('result-tag').className='tag done';
+  plotCounter=0;
   const main=result.main, isT=result.test!=='anova';
   let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p>${result.groups.map(g=>`${esc(g.name)}: n = ${g.n}`).join(' / ')}</p></div>`;
   const meanSvg=chartSVG({series:result.groups.map((g,i)=>({values:g.mean,color:colors[i%colors.length],name:g.name})),lower:result.groups.map(g=>g.lower),upper:result.groups.map(g=>g.upper),clusters:main.clusters,title:snapshot.title,ylabel:snapshot.ylabel});
@@ -315,6 +323,14 @@ function renderResults() {
   html+='<div class="exports"><button id="save-csv">結果表 CSV</button><button id="save-json">データ・設定・結果 JSON</button><button id="save-data">入力データ TSV</button></div><p class="muted">有意差が検出されないことは、同等性を意味しません。95%信頼区間の帯は同時信頼帯ではありません。</p>';
   html+=`<p class="muted">spm1d ${esc(result.spm1dVersion)} · ${esc(new Date(snapshot.at).toLocaleString())}</p>`;
   $('result-content').innerHTML=html;
+  $('result-content').querySelectorAll('svg[data-plot-id]').forEach(svg=>{
+    const id=svg.dataset.plotId, current=plotSettings[id]||{}, box=document.createElement('details');
+    box.className='axis-controls';
+    box.innerHTML=`<summary>縦軸を調整</summary><p class="muted">空欄は自動。データの範囲に0を含む場合は、0の目盛りを必ず表示します。表示の変更に再解析は不要です。</p><form><label>最小値<input name="min" type="number" step="any" placeholder="${svg.dataset.axisMin}" value="${current.min??''}"></label><label>最大値<input name="max" type="number" step="any" placeholder="${svg.dataset.axisMax}" value="${current.max??''}"></label><label>目盛り間隔<input name="step" type="number" step="any" placeholder="${svg.dataset.axisStep}" value="${current.step??''}"></label><button type="submit">適用</button><button type="button" data-reset>自動に戻す</button><p role="alert" class="axis-error"></p></form>`;
+    svg.parentElement.after(box);
+    box.querySelector('form').onsubmit=e=>{e.preventDefault();const next={};for(const input of box.querySelectorAll('input'))if(input.value!=='')next[input.name]=Number(input.value);try{makeAxis([Number(svg.dataset.dataMin),Number(svg.dataset.dataMax)],next);plotSettings[id]=next;snapshot.plotSettings=plotSettings;renderResults();}catch(error){box.querySelector('.axis-error').textContent=error.message;}};
+    box.querySelector('[data-reset]').onclick=()=>{delete plotSettings[id];snapshot.plotSettings=plotSettings;renderResults();};
+  });
   $('save-data').onclick=()=>download('spm-input.tsv',snapshot.payload.cells.map(r=>r.join('\t')).join('\n'));
   $('save-json').onclick=()=>download('spm-analysis.json',JSON.stringify({schemaVersion:1,...snapshot,result},null,2),'application/json');
   $('save-csv').onclick=()=>{
