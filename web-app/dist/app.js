@@ -7,6 +7,8 @@ let cells = [], groups = [], selected = [], engine, result, snapshot, busy = fal
 let changeTimer;
 let plotSettings = {};
 let plotCounter = 0;
+let monochrome = false;
+let highlight = true;
 let imported, previewPage=0, fileSequence=0;
 const maxRows = 2002, maxCols = 201;
 
@@ -296,25 +298,43 @@ function download(name, content, type='text/plain;charset=utf-8') {
 }
 function num(v,digits=3){return Number(v).toLocaleString('en-US',{maximumFractionDigits:digits});}
 function pLabel(p){return p<.001?'< 0.001':num(p,4);}
-function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, ylabel, twoTailed=false}) {
+function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, ylabel, twoTailed=false, adjusted=false}) {
   const plotId=plotCounter++, settings=plotSettings[plotId]||{};
+  const mono=typeof monochrome!=='undefined' && monochrome;
+  const dashes=['','10 5','2 5','10 4 2 4','16 5','10 4 2 4 2 4'];
+  const lineStyle=i=>`stroke="${mono?'#111111':series[i].color}" stroke-dasharray="${mono?dashes[i%dashes.length]:''}" stroke-linecap="round"`;
+  const significant=clusters.filter(c=>c.significant);
+  const annotationHeight=significant.length*26;
   const named=series.filter(s=>s.name),legendRows=Math.ceil(named.length/4);
-  const w=820,h=370+legendRows*22,p={l:78,r:24,t:52+legendRows*22,b:65}, x=result.x;
+  const w=820,h=370+legendRows*22+annotationHeight,p={l:78,r:24,t:52+legendRows*22+annotationHeight,b:65}, x=result.x;
   const all=series.flatMap(s=>s.values).concat(...lower,...upper,threshold===undefined?[]:[threshold,...(twoTailed?[-threshold]:[])]);
   const axis=makeAxis(all,settings),lo=axis.min,hi=axis.max;
   const axisTicks=axis.ticks;
   const X=v=>p.l+v/100*(w-p.l-p.r),Y=v=>h-p.b-(v-lo)/(hi-lo)*(h-p.t-p.b);
   const path=values=>values.map((v,i)=>`${i?'L':'M'}${X(x[i]).toFixed(2)},${Y(v).toFixed(2)}`).join(' ');
   let s=`<svg class="plot" xmlns="http://www.w3.org/2000/svg" data-plot-id="${plotId}" data-data-min="${all.reduce((a,b)=>Math.min(a,b),Infinity)}" data-data-max="${all.reduce((a,b)=>Math.max(a,b),-Infinity)}" data-axis-min="${lo}" data-axis-max="${hi}" data-axis-step="${axis.step}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><rect width="${w}" height="${h}" fill="white"/><g font-family="sans-serif" font-size="14" fill="#526980"><text x="${p.l}" y="22" font-size="16" font-weight="600" fill="#192c40">${esc(title.length>70?title.slice(0,67)+'…':title)}</text>`;
-  named.forEach((srs,i)=>{const lx=p.l+(i%4)*180,ly=45+Math.floor(i/4)*22;s+=`<path d="M${lx} ${ly-4}h16" stroke="${srs.color}" stroke-width="3"/><text x="${lx+22}" y="${ly}">${esc(srs.name.length>18?srs.name.slice(0,17)+'…':srs.name)}</text>`;});
+  named.forEach((srs,i)=>{const lx=p.l+(i%4)*180,ly=45+Math.floor(i/4)*22;s+=`<path d="M${lx} ${ly-4}h30" ${lineStyle(series.indexOf(srs))} stroke-width="3"/><text x="${lx+38}" y="${ly}">${esc(srs.name.length>18?srs.name.slice(0,17)+'…':srs.name)}</text>`;});
   for(const yv of axisTicks)s+=`<path d="M${p.l} ${Y(yv)}H${w-p.r}" stroke="${yv===0?'#9aabbc':'#e7edf4'}"/><text x="${p.l-12}" y="${Y(yv)+5}" text-anchor="end">${esc(tickLabel(yv))}</text>`;
   for(let i=0;i<=5;i++){const xv=100*i/5;s+=`<text x="${X(xv)}" y="${h-p.b+26}" text-anchor="middle">${esc(num(xv,2))}</text>`;}
   s+=`<svg x="${p.l}" y="${p.t}" width="${w-p.l-p.r}" height="${h-p.t-p.b}" viewBox="${p.l} ${p.t} ${w-p.l-p.r} ${h-p.t-p.b}" overflow="hidden">`;
-  clusters.filter(c=>c.significant).forEach(c=>{s+=`<rect x="${X(c.start)}" y="${p.t}" width="${Math.max(.5,X(c.end)-X(c.start))}" height="${h-p.b-p.t}" fill="#efc44c" fill-opacity=".23"/>`;});
-  lower.forEach((v,j)=>{const points=v.map((a,i)=>`${X(x[i])},${Y(a)}`).concat(upper[j].map((a,i)=>`${X(x[i])},${Y(a)}`).reverse()).join(' ');s+=`<polygon points="${points}" fill="${series[j].color}" fill-opacity=".13"/>`;});
+  if(typeof highlight==='undefined' || highlight) significant.forEach(c=>{s+=`<rect class="significance-highlight" x="${X(c.start)}" y="${p.t}" width="${Math.max(.5,X(c.end)-X(c.start))}" height="${h-p.b-p.t}" fill="${mono?'#999999':'#efc44c'}" fill-opacity=".23"/>`;});
+  lower.forEach((v,j)=>{const points=v.map((a,i)=>`${X(x[i])},${Y(a)}`).concat(upper[j].map((a,i)=>`${X(x[i])},${Y(a)}`).reverse()).join(' ');s+=`<polygon points="${points}" fill="${mono?'#777777':series[j].color}" fill-opacity=".13"/>`;});
   if(threshold!==undefined){for(const z of [threshold,...(twoTailed?[-threshold]:[])])s+=`<path d="M${p.l} ${Y(z)}H${w-p.r}" stroke="#c25757" stroke-width="1.5" stroke-dasharray="6 4"/>`;s+=`<text x="${w-p.r}" y="42" text-anchor="end" fill="#a44747">${twoTailed?'t':'F'}* = ${num(threshold)}</text>`;}
-  series.forEach(t=>{s+=`<path d="${path(t.values)}" fill="none" stroke="${t.color}" stroke-width="2.5"/>`;});
-  s+=`</svg><path d="M${p.l} ${p.t}V${h-p.b}H${w-p.r}" fill="none" stroke="#bdcbd9"/><text x="${(p.l+w-p.r)/2}" y="${h-12}" text-anchor="middle">${esc(snapshot.xlabel)}</text><text transform="translate(20 ${(p.t+h-p.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;return s;
+  series.forEach((t,i)=>{s+=`<path d="${path(t.values)}" fill="none" ${lineStyle(i)} stroke-width="2.5"/>`;});
+  s+='</svg>';
+  significant.forEach((c,i)=>{
+    const a=X(c.start),b=X(c.end),y=52+legendRows*22+i*26+16;
+    const pv=adjusted?c.pAdjusted:c.p;
+    const label=pv<.01?'**':pv<.05?'*':`p = ${num(pv,4)}`;
+    s+=`<g class="significance-range" data-p="${pv}"><title>${esc(`${c.start}–${c.end}: ${adjusted?'補正後':'クラスター'}p = ${pv}`)}</title><path d="M${a} ${y-4}V${y+4}M${a} ${y}H${b}M${b} ${y-4}V${y+4}" fill="none" stroke="#111111" stroke-width="1.5"/><text x="${(a+b)/2}" y="${y-7}" text-anchor="middle" fill="#111111">${esc(label)}</text></g>`;
+  });
+  s+=`<path d="M${p.l} ${p.t}V${h-p.b}H${w-p.r}" fill="none" stroke="#bdcbd9"/><text x="${(p.l+w-p.r)/2}" y="${h-12}" text-anchor="middle">${esc(snapshot.xlabel)}</text><text transform="translate(20 ${(p.t+h-p.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;
+  if(mono)s=s.replace(/#[0-9a-f]{6}/gi,hex=>{
+    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+    const gray=Math.round(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114).toString(16).padStart(2,'0');
+    return '#'+gray.repeat(3);
+  });
+  return s;
 }
 function clusterTable(test, adjusted=false) {
   const significant=test.clusters.filter(c=>c.significant);
@@ -327,17 +347,22 @@ function renderResults() {
   plotCounter=0;
   const main=result.main, isT=result.test!=='anova';
   let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p>${result.groups.map(g=>`${esc(g.name)}: n = ${g.n}`).join(' / ')}</p></div>`;
+  snapshot.monochrome=monochrome;
+  snapshot.highlight=highlight;
+  html+=`<div class="chart-actions"><button id="toggle-color" type="button" aria-pressed="${monochrome}">${monochrome?'カラーに切替':'モノクロに切替'}</button><button id="toggle-highlight" type="button" aria-pressed="${highlight}">有意区間ハイライト：${highlight?'ON':'OFF'}</button></div><p class="muted">横棒は有意区間。* p &lt; 0.05、** p &lt; 0.01（事後比較はBonferroni補正後p値）。有意水準0.10でp ≥ 0.05の場合はp値を表示します。</p>`;
   const meanSvg=chartSVG({series:result.groups.map((g,i)=>({values:g.mean,color:colors[i%colors.length],name:g.name})),lower:result.groups.map(g=>g.lower),upper:result.groups.map(g=>g.upper),clusters:main.clusters,title:snapshot.title,ylabel:snapshot.ylabel});
-  const legend=`<div class="legend">${result.groups.map((g,i)=>`<span><i class="swatch" style="background:${colors[i%colors.length]}"></i>${esc(g.name)}</span>`).join('')}</div><p class="muted">帯は各群の点ごとの95%信頼区間（Studentのt分布）。黄色は主検定の有意区間です。${isT?'':'ANOVAの有意区間は、少なくとも1群が異なる区間を示します。'}</p>`;
+  const legend=`<p class="muted">帯は各群の点ごとの95%信頼区間（Studentのt分布）。${highlight?(monochrome?'灰色':'黄色')+'の背景と横棒':'横棒'}は主検定の有意区間です。${isT?'':'ANOVAの有意区間は、少なくとも1群が異なる区間を示します。'}</p>`;
   html+=plotSection('mean-plot',snapshot.title+' — 平均波形と95%信頼区間',meanSvg,legend);
-  html+=plotSection('spm-plot',isT?'SPM {t}':'SPM {F}',chartSVG({series:[{values:main.statistic,color:'#245b8c'}],threshold:main.threshold,clusters:main.clusters,title:isT?'SPM t statistic':'SPM F statistic',ylabel:isT?'SPM {t}':'SPM {F}',twoTailed:isT}),'<p class="muted">赤の破線はSPMの臨界値です。波形の全時点に対する推論を行っています。</p>');
+  html+=plotSection('spm-plot',isT?'SPM {t}':'SPM {F}',chartSVG({series:[{values:main.statistic,color:'#245b8c'}],threshold:main.threshold,clusters:main.clusters,title:isT?'SPM t statistic':'SPM F statistic',ylabel:isT?'SPM {t}':'SPM {F}',twoTailed:isT}),`<p class="muted">${monochrome?'灰色':'赤'}の破線はSPMの臨界値です。波形の全時点に対する推論を行っています。</p>`);
   html+='<h3 style="margin-top:24px">有意区間</h3><p class="muted">開始・終了は四捨五入した整数で表示します。グラフの有意区間とCSV・JSONには元の精度の値を使用します。</p>'+clusterTable(main);
   if(result.posthocSkipped)html+='<p class="notice">ANOVAが有意でないため、事後比較は実行していません。</p>';
-  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+clusterTable(t,true);});}
+  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true,adjusted:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+clusterTable(t,true);});}
   if(result.warnings.length)html+=`<p class="notice">解析ライブラリからのメッセージ：\n${result.warnings.map(esc).join('\n')}</p>`;
   html+='<div class="exports"><button id="save-csv">結果表 CSV</button><button id="save-json">データ・設定・結果 JSON</button><button id="save-data">入力データ TSV</button></div><p class="muted">有意差が検出されないことは、同等性を意味しません。95%信頼区間の帯は同時信頼帯ではありません。</p>';
   html+=`<p class="muted">spm1d ${esc(result.spm1dVersion)} · ${esc(new Date(snapshot.at).toLocaleString())}</p>`;
   $('result-content').innerHTML=html;
+  $('toggle-color').onclick=()=>{monochrome=!monochrome;renderResults();};
+  $('toggle-highlight').onclick=()=>{highlight=!highlight;renderResults();};
   $('result-content').querySelectorAll('svg[data-plot-id]').forEach(svg=>{
     const id=svg.dataset.plotId, current=plotSettings[id]||{}, box=document.createElement('details');
     box.className='axis-controls';

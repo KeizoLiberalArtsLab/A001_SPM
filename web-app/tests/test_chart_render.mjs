@@ -28,3 +28,23 @@ test('cluster table rounds displayed endpoints without changing source precision
  const html=context.clusterTable({clusters:[cluster]});
  assert(html.includes('<td>12</td><td>68</td>'));assert.equal(cluster.start,12.34);assert.equal(cluster.end,67.89);
 });
+
+test('monochrome uses grayscale and distinct line types; annotations use the appropriate p value',()=>{
+ const context={makeAxis,tickLabel,plotCounter:0,plotSettings:{},monochrome:false,result:{x:[0,50,100]},snapshot:{xlabel:'time (%)'},esc:String,num:String};
+ vm.createContext(context);vm.runInContext(fn,context);
+ const args={series:['#2270c7','#e07844','#149489'].map((color,i)=>({values:[i,2,3],name:String(i),color})),title:'Mean',ylabel:'Value',clusters:[{start:12.34,end:67.89,p:.005,pAdjusted:.015,significant:true},{start:80,end:90,p:.2,significant:false}]};
+ const color=context.chartSVG(args);assert(color.includes('stroke="#2270c7"'));assert(color.includes('>**</text>'));assert.equal((color.match(/class="significance-range"/g)||[]).length,1);assert(color.includes('M166.6012'));
+ context.monochrome=true;
+ const mono=context.chartSVG(args);assert(mono.includes('stroke-dasharray="10 5"'));assert(mono.includes('stroke-dasharray="2 5"'));
+ assert((mono.match(/#[0-9a-f]{6}/gi)||[]).every(h=>h.slice(1,3)===h.slice(3,5)&&h.slice(3,5)===h.slice(5,7)));
+ assert(context.chartSVG({...args,adjusted:true}).includes('>*</text>'));
+ assert(!context.chartSVG({...args,clusters:[]}).includes('significance-range'));
+ context.monochrome=false;assert(context.chartSVG(args).includes('stroke="#2270c7"'));
+ assert(context.chartSVG(args).includes('class="significance-highlight"'));
+ context.highlight=false;
+ const unhighlighted=context.chartSVG(args);
+ assert(!unhighlighted.includes('class="significance-highlight"'));
+ assert(unhighlighted.includes('class="significance-range"'));
+ assert(unhighlighted.includes('>**</text>'));
+ context.highlight=true;assert(context.chartSVG(args).includes('class="significance-highlight"'));
+});
