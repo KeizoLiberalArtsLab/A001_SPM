@@ -3,7 +3,7 @@
 Excelから表をコピーしてセルへ貼り付け、SPM1D解析を行う静的Webアプリ。
 元のColabノートブックは変更していません。
 
-https://spm-waveform-lab-k.earlyjewel8.chatgpt.site
+https://spm-waveform-lab-k.earlyjewel8.chatgpt.site/
 
 ## ファイル読み込み
 
