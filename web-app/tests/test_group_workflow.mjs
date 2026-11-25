@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import * as importer from '../dist/data-import.mjs';
+import {translate} from '../dist/i18n.mjs';
 const elements=new Map();
 function el(id) {
   if(!elements.has(id))elements.set(id,{
@@ -23,7 +24,7 @@ function el(id) {
   });
   return elements.get(id);
 }
-const ctx=vm.createContext({...importer,document:{getElementById:el},setTimeout,clearTimeout,console,Blob,URL,ArrayBuffer,Uint8Array});
+const ctx=vm.createContext({...importer,translate,initializeLanguage:()=>({refresh(){}}),document:{getElementById:el,addEventListener(){}},setTimeout,clearTimeout,console,Blob,URL,ArrayBuffer,Uint8Array});
 vm.runInContext(fs.readFileSync(new URL('../dist/vendor/xlsx.full.min.js',import.meta.url),'utf8'),ctx);
 el('has-time').checked=true;el('test').value='welch';
 vm.runInContext(fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,''),ctx);

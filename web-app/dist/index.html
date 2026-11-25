@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261125-remove-input-guide">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261125-file-picker">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><span class="badge">ブラウザ内で解析</span></header>
+<header class="topbar"><div class="brand-controls"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><label class="language-control"><span class="sr-only">言語</span><select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="it" lang="it">Italiano</option></select></label></div><span class="badge">ブラウザ内で解析</span></header>
 <main>
   <div class="intro"><div><p class="eyebrow">波形の違いを、見える結果に。</p><h1>ファイルを読み込んで、SPM解析。</h1><p class="lede">Excel・CSVの内容を確認し、グループ間の波形の差を解析できます。</p></div></div>
   <section class="card input-card" aria-labelledby="input-title">
     <div class="section-head"><div><h2 id="input-title">データ入力</h2><p>先頭行はグループ名。1列が1人・1試行、1行が同じ時点の値です。</p><p>各波形は時間正規化し、101点のデータを入力してください</p></div><div class="actions"><button id="sample">サンプルを試す</button><button id="clear" class="subtle">表をクリア</button></div></div>
     <div class="file-import">
-      <label class="file-label">Excel / CSVを読み込む<input id="data-file" type="file" accept=".xlsx,.xls,.csv,.tsv"></label>
+      <label class="file-label"><span>Excel / CSVを読み込む</span><span class="file-picker"><input id="data-file" class="sr-only" type="file" accept=".xlsx,.xls,.csv,.tsv" aria-label="ファイルを選択"><span class="file-picker-button" aria-hidden="true">ファイルを選択</span><span id="file-empty">選択されていません</span><span id="selected-file-name" data-user-content hidden></span></span></label>
       <p class="muted">.xlsx / .xls / .csv / .tsv（20 MBまで）。ファイルはブラウザ内で読み込みます。</p>
       <p id="file-status" role="status" aria-live="polite"></p><p id="file-error" role="alert" hidden></p>
       <div id="file-panel" hidden>
@@ -39,7 +39,7 @@
     <div id="grid-wrap" class="grid-wrap"><table id="grid" aria-label="波形データ入力表"></table></div>
     <div class="grid-footer"><label class="check"><input id="has-time" type="checkbox" checked>先頭列を時間として使う</label><span id="shape">データ未入力</span></div>
     <div class="below-grid"><div id="group-summary" class="chips"></div><p id="data-hint" class="muted">時間列を使わない場合は、横軸を0〜100%に設定します。</p></div>
-    <details id="paste-box"><summary>まとめて貼り付ける入力欄を使う</summary><p class="muted">スマートフォンなどでセルへの貼り付けが難しい場合に使えます。</p><textarea id="paste-text" rows="5" placeholder="時間 (%)&#9;A群&#9;A群&#9;B群&#9;B群&#10;0&#9;10&#9;11&#9;12&#9;13" aria-label="表全体の貼り付け欄"></textarea><button id="apply-paste">入力表に反映</button></details>
+    <details id="paste-box"><summary>まとめて貼り付ける入力欄を使う</summary><p class="muted">スマートフォンなどでセルへの貼り付けが難しい場合に使えます。</p><textarea id="paste-text" rows="5" placeholder="Time (%)&#9;A&#9;A&#9;B&#9;B&#10;0&#9;10&#9;11&#9;12&#9;13" aria-label="表全体の貼り付け欄"></textarea><button id="apply-paste">入力表に反映</button></details>
   </section>
   <div class="workspace">
     <aside class="card settings"><h2>解析設定</h2><label>検定方法<select id="test"><option value="paired">対応あり t検定</option><option value="welch">Welchのt検定（対応なし）</option><option value="student">Studentのt検定（対応なし・等分散）</option><option value="anova">一元配置ANOVA（対応なし・等分散）</option></select></label><p id="test-note" class="muted"></p>
@@ -105,5 +105,5 @@
     </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261125-remove-input-guide"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261125-file-picker"></script>
 </body></html>

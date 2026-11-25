@@ -1,6 +1,8 @@
+import {initializeLanguage, translate} from './i18n.mjs';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable} from './data-import.mjs';
 const $ = id => document.getElementById(id);
+const localization = initializeLanguage();
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cells = [], groups = [], selected = [], engine, result, snapshot, busy = false;
@@ -42,14 +44,14 @@ function renderImportedColumns() {
   const hasTime=$('file-time-mode').value!=='none';
   $('file-columns').innerHTML=imported.columns.map(c=>{
     const time=hasTime&&c.index===0;
-    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力">`}</td></tr>`;
+    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td${c.original?' data-user-content':''}>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力">`}</td></tr>`;
   }).join('');
   updateImportedSummary();
 }
 function updateImportedSummary() {
   const chosen=imported.columns.filter(c=>c.included&&!(c.index===0&&$('file-time-mode').value!=='none'));
-  const counts=new Map();chosen.forEach(c=>{const name=c.name.trim()||'（グループ名未入力）';counts.set(name,(counts.get(name)||0)+1);});
-  $('import-group-summary').innerHTML=[...counts].map(([name,n])=>`<span class="chip">${esc(name)} · ${n}列</span>`).join('')||'<span class="muted">解析する波形列が選択されていません。</span>';
+  const counts=new Map();chosen.forEach(c=>{const name=c.name.trim();counts.set(name,(counts.get(name)||0)+1);});
+  $('import-group-summary').innerHTML=[...counts].map(([name,n])=>`<span class="chip"><span${name?' data-user-content':''}>${esc(name||'（グループ名未入力）')}</span> · <span>${n}列</span></span>`).join('')||'<span class="muted">解析する波形列が選択されていません。</span>';
   const previous=$('rename-from').value;
   const names=[...new Set(imported.columns.filter(c=>!(c.index===0&&$('file-time-mode').value!=='none')).map(c=>c.name.trim()).filter(Boolean))];
   $('rename-from').innerHTML=names.map(n=>`<option value="${esc(n)}" ${n===previous?'selected':''}>${esc(n)}</option>`).join('');
@@ -91,6 +93,7 @@ function reparseFile() {
 }
 $('data-file').addEventListener('change',async e=>{
   const file=e.target.files?.[0];if(!file)return;
+  $('selected-file-name').textContent=file.name;$('selected-file-name').hidden=false;$('file-empty').hidden=true;
   const sequence=++fileSequence;
   $('file-panel').hidden=true;$('file-error').hidden=true;$('file-status').textContent='ファイルを読み込んでいます…';imported=undefined;
   try {
@@ -136,7 +139,7 @@ $('apply-file').onclick=()=>{
 
 function initialCells() {
   const a = Array.from({length:102}, () => Array(7).fill(''));
-  a[0] = ['時間 (%)','A群','A群','A群','B群','B群','B群'];
+  a[0] = ['時間 (%)','A群','A群','A群','B群','B群','B群'].map(v=>translate(v));
   for (let i=1; i<a.length; i++) a[i][0] = String(i-1);
   return a;
 }
@@ -165,13 +168,13 @@ function refreshGroups() {
   const old = selected.filter(g=>groups.includes(g));
   selected = old.length ? old : groups.slice(0,$('test').value==='anova'?groups.length:2);
   $('shape').textContent = `${headers.length} 波形列 / ${Math.max(0,matrix.length-1)} 時点`;
-  $('group-summary').innerHTML = groups.map((g,i)=>`<span class="chip" style="border-left:3px solid ${colors[i%colors.length]}">${esc(g)} · ${headers.filter(h=>h===g).length}列</span>`).join('');
+  $('group-summary').innerHTML = groups.map((g,i)=>`<span class="chip" style="border-left:3px solid ${colors[i%colors.length]}"><span data-user-content>${esc(g)}</span> · <span>${headers.filter(h=>h===g).length}列</span></span>`).join('');
   renderGroupControls();
 }
 function renderGroupControls() {
   const anova = $('test').value==='anova';
   if(anova) {
-    $('group-controls').innerHTML = groups.map(g=>`<label class="check"><input type="checkbox" data-group="${esc(g)}" ${selected.includes(g)?'checked':''}>${esc(g)}</label>`).join('') || '<p class="muted">グループ名を入力してください。</p>';
+    $('group-controls').innerHTML = groups.map(g=>`<label class="check"><input type="checkbox" data-group="${esc(g)}" ${selected.includes(g)?'checked':''}><span data-user-content>${esc(g)}</span></label>`).join('') || '<p class="muted">グループ名を入力してください。</p>';
   } else {
     $('group-controls').innerHTML = [0,1].map(i=>`<label>グループ ${i+1}<select data-selection="${i}" aria-label="グループ ${i+1}">${groups.map(g=>`<option ${g===selected[i]?'selected':''}>${esc(g)}</option>`).join('')}</select></label>`).join('');
     if(groups.length) selected = [...$('group-controls').querySelectorAll('select')].map(s=>s.value);
@@ -208,7 +211,7 @@ function sample() {
   let seed=415;
   const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
   const params=Array.from({length:24},()=>Array.from({length:6},()=>rand()*2-1));
-  cells=[['時間 (%)',...Array(8).fill('A群'),...Array(8).fill('B群'),...Array(8).fill('C群')]];
+  cells=[['時間 (%)',...Array(8).fill('A群'),...Array(8).fill('B群'),...Array(8).fill('C群')].map(v=>translate(v))];
   for(let x=0;x<=100;x++) cells.push([String(x),...params.map((p,j)=>{
     const base=30+12*Math.sin(x/100*Math.PI*1.5);
     const bump=Math.exp(-(((x-55)/17)**2))*Math.floor(j/8)*5;
@@ -253,7 +256,7 @@ $('clear').onclick=()=>{
   invalidate();clearTimeout(changeTimer);
   // Discard pending reads too, so a late file load cannot restore the preview.
   fileSequence++;imported=undefined;previewPage=0;
-  $('data-file').value='';$('file-panel').hidden=true;$('file-error').hidden=true;
+  $('data-file').value='';$('selected-file-name').textContent='';$('selected-file-name').hidden=true;$('file-empty').hidden=false;$('file-panel').hidden=true;$('file-error').hidden=true;
   ['file-status','file-preview','file-columns','import-group-summary','applied-file','preview-shape','preview-page','column-edit-status','layout-note'].forEach(id=>$(id).textContent='');
   ['file-sheet','rename-from'].forEach(id=>$(id).innerHTML='');
   $('rename-to').value='';$('apply-file').disabled=true;
@@ -326,7 +329,7 @@ function chartSVG({series, lower=[], upper=[], threshold, clusters=[], title, yl
     const a=X(c.start),b=X(c.end),y=52+legendRows*22+i*26+16;
     const pv=adjusted?c.pAdjusted:c.p;
     const label=pv<.01?'**':pv<.05?'*':`p = ${num(pv,4)}`;
-    s+=`<g class="significance-range" data-p="${pv}"><title>${esc(`${c.start}–${c.end}: ${adjusted?'補正後':'クラスター'}p = ${pv}`)}</title><path d="M${a} ${y-4}V${y+4}M${a} ${y}H${b}M${b} ${y-4}V${y+4}" fill="none" stroke="#111111" stroke-width="1.5"/><text x="${(a+b)/2}" y="${y-7}" text-anchor="middle" fill="#111111">${esc(label)}</text></g>`;
+    s+=`<g class="significance-range" data-p="${pv}"><title>${esc(`${c.start}–${c.end}: ${adjusted?'Bonferroni-adjusted cluster ':'cluster '}p = ${pv}`)}</title><path d="M${a} ${y-4}V${y+4}M${a} ${y}H${b}M${b} ${y-4}V${y+4}" fill="none" stroke="#111111" stroke-width="1.5"/><text x="${(a+b)/2}" y="${y-7}" text-anchor="middle" fill="#111111">${esc(label)}</text></g>`;
   });
   s+=`<path d="M${p.l} ${p.t}V${h-p.b}H${w-p.r}" fill="none" stroke="#bdcbd9"/><text x="${(p.l+w-p.r)/2}" y="${h-12}" text-anchor="middle">${esc(snapshot.xlabel)}</text><text transform="translate(20 ${(p.t+h-p.b)/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;
   if(mono)s=s.replace(/#[0-9a-f]{6}/gi,hex=>{
@@ -341,12 +344,12 @@ function clusterTable(test, adjusted=false) {
   if(!significant.length)return '<p class="muted">この検定では有意区間は検出されませんでした。</p>';
   return `<div class="table-scroll"><table class="results-table"><thead><tr><th>開始</th><th>終了</th><th>${adjusted?'補正後クラスターp値':'クラスターp値'}</th></tr></thead><tbody>${significant.map(c=>`<tr><td>${num(c.start,0)}</td><td>${num(c.end,0)}</td><td>${esc(pLabel(adjusted?c.pAdjusted:c.p))}</td></tr>`).join('')}</tbody></table></div>`;
 }
-function plotSection(id,title,svg,caption='') {return `<section class="chart-card"><h3>${esc(title)}</h3><div id="${id}">${svg}</div>${caption}<div class="chart-actions"><button data-svg="${id}">SVGを保存</button><button data-png="${id}">PNGを保存</button></div></section>`;}
+function plotSection(id,title,svg,caption='') {return `<section class="chart-card"><h3>${id==='mean-plot'?`<span data-user-content>${esc(snapshot.title)}</span> — <span>平均波形と95%信頼区間</span>`:id.startsWith('posthoc-')?`<span>事後比較: </span><span data-user-content>${esc(title.slice(6))}</span>`:esc(title)}</h3><div id="${id}">${svg}</div>${caption}<div class="chart-actions"><button data-svg="${id}">SVGを保存</button><button data-png="${id}">PNGを保存</button></div></section>`;}
 function renderResults() {
   $('empty-result').hidden=true;$('result-content').hidden=false;$('result-tag').textContent='解析完了';$('result-tag').className='tag done';
   plotCounter=0;
   const main=result.main, isT=result.test!=='anova';
-  let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p>${result.groups.map(g=>`${esc(g.name)}: n = ${g.n}`).join(' / ')}</p></div>`;
+  let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p data-user-content>${result.groups.map(g=>`${esc(g.name)}: n = ${g.n}`).join(' / ')}</p></div>`;
   snapshot.monochrome=monochrome;
   snapshot.highlight=highlight;
   html+=`<div class="chart-actions"><button id="toggle-color" type="button" aria-pressed="${monochrome}">${monochrome?'カラーに切替':'モノクロに切替'}</button><button id="toggle-highlight" type="button" aria-pressed="${highlight}">有意区間ハイライト：${highlight?'ON':'OFF'}</button></div><p class="muted">横棒は有意区間。* p &lt; 0.05、** p &lt; 0.01（事後比較はBonferroni補正後p値）。有意水準0.10でp ≥ 0.05の場合はp値を表示します。</p>`;
@@ -371,6 +374,7 @@ function renderResults() {
     box.querySelector('form').onsubmit=e=>{e.preventDefault();const next={};for(const input of box.querySelectorAll('input'))if(input.value!=='')next[input.name]=Number(input.value);try{makeAxis([Number(svg.dataset.dataMin),Number(svg.dataset.dataMax)],next);plotSettings[id]=next;snapshot.plotSettings=plotSettings;renderResults();}catch(error){box.querySelector('.axis-error').textContent=error.message;}};
     box.querySelector('[data-reset]').onclick=()=>{delete plotSettings[id];snapshot.plotSettings=plotSettings;renderResults();};
   });
+  localization.refresh();
   $('save-data').onclick=()=>download('spm-input.tsv',snapshot.payload.cells.map(r=>r.join('\t')).join('\n'));
   $('save-json').onclick=()=>download('spm-analysis.json',JSON.stringify({schemaVersion:1,...snapshot,result},null,2),'application/json');
   $('save-csv').onclick=()=>{
@@ -385,4 +389,6 @@ async function savePNG(id) {
   const url=URL.createObjectURL(new Blob([serialized],{type:'image/svg+xml'}));
   try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=2460;canvas.height=Number(svg.viewBox.baseVal.height)*3;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)download(id+'.png',blob);},'image/png');}catch{showError('PNGを保存できませんでした。SVG形式で保存してください。');}finally{URL.revokeObjectURL(url);}
 }
+document.addEventListener('languagechange',()=>{if(result)renderResults();});
 cells=initialCells();renderGrid();testChanged();
+localization.refresh();
