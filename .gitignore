@@ -1,1 +1,12 @@
 .DS_Store
+
+# Generated offline Mac application and downloaded runtimes
+mac-app/cache/
+mac-app/release/
+mac-app/build/
+mac-app/__pycache__/
+
+# Generated Windows application and downloaded runtime
+windows-app/cache/
+windows-app/release/
+windows-app/__pycache__/
