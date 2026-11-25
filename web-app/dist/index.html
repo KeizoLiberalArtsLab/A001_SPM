@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261125-remove-input-guide">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><span class="badge">ブラウザ内で解析</span></header>
 <main>
-  <div class="intro"><div><p class="eyebrow">波形の違いを、見える結果に。</p><h1>ファイルを読み込んで、SPM解析。</h1><p class="lede">Excel・CSVの内容を確認し、グループ間の波形の差を解析できます。</p></div><a href="#guide" class="text-link">入力方法を見る</a></div>
+  <div class="intro"><div><p class="eyebrow">波形の違いを、見える結果に。</p><h1>ファイルを読み込んで、SPM解析。</h1><p class="lede">Excel・CSVの内容を確認し、グループ間の波形の差を解析できます。</p></div></div>
   <section class="card input-card" aria-labelledby="input-title">
-    <div class="section-head"><div><h2 id="input-title">データ入力</h2><p>先頭行はグループ名。1列が1人・1試行、1行が同じ時点の値です。</p></div><div class="actions"><button id="sample">サンプルを試す</button><button id="clear" class="subtle">表をクリア</button></div></div>
+    <div class="section-head"><div><h2 id="input-title">データ入力</h2><p>先頭行はグループ名。1列が1人・1試行、1行が同じ時点の値です。</p><p>各波形は時間正規化し、101点のデータを入力してください</p></div><div class="actions"><button id="sample">サンプルを試す</button><button id="clear" class="subtle">表をクリア</button></div></div>
     <div class="file-import">
       <label class="file-label">Excel / CSVを読み込む<input id="data-file" type="file" accept=".xlsx,.xls,.csv,.tsv"></label>
       <p class="muted">.xlsx / .xls / .csv / .tsv（20 MBまで）。ファイルはブラウザ内で読み込みます。</p>
@@ -55,7 +55,55 @@
       <div id="result-content" hidden></div>
     </section>
   </div>
-  <section id="guide" class="card guide"><h2>入力のポイント</h2><div class="guide-grid"><div><h3>グループ名を先頭行に</h3><p>同じ名前の列を同じ群として扱います。時間列を使う場合、先頭セルは「時間 (%)」などにしてください。</p></div><div><h3>各列には1つの波形</h3><p>各群2列以上、3時点以上が必要です。時間は等間隔の昇順で入力します。空欄の自動補間や観測の自動除外はしません。</p></div><div><h3>独立した観測を使う</h3><p>同じ被験者の複数試行を独立した被験者として扱わないようにしてください。ANOVAは対応なしの1要因に対応しています。</p></div></div></section>
+  <section class="card spm-guide" aria-labelledby="spm-guide-title">
+    <h2 id="spm-guide-title">SPM解析について・参考情報</h2>
+    <p class="muted">項目を開くと、解析の考え方や公式ドキュメントを確認できます。</p>
+    <details>
+      <summary>SPM1Dとは？ 公式サイト・解説</summary>
+      <div class="spm-guide-content">
+        <p>SPM（Statistical Parametric Mapping）は、時間などに沿って連続する波形を対象に統計的な推論を行う手法です。spm1dは、1次元のSPM解析を行うオープンソースのソフトウェアです。</p>
+        <p>例えば、歩行周期に沿った関節角度や床反力の波形を比較できます。各時点のt値・F値から統計量の波形を求め、ランダム場理論に基づいて波形全体に対する有意性を評価します。</p>
+        <ul class="spm-links">
+          <li><a href="https://spm1d.org/" target="_blank" rel="noopener noreferrer">SPM1D公式サイト — https://spm1d.org/</a></li>
+          <li><a href="https://spm1d.org/spm1d-v0.4/Documentation.html" target="_blank" rel="noopener noreferrer">公式ドキュメント（Python・英語）</a></li>
+          <li><a href="https://spm1d.org/spm1d-v0.4/doc/Theory/tests1d.html" target="_blank" rel="noopener noreferrer">1次元波形の統計検定：考え方と解析例（英語）</a></li>
+        </ul>
+        <p class="muted">外部リンクは新しいタブで開きます。</p>
+      </div>
+    </details>
+    <details>
+      <summary>このアプリで使える検定と、データの準備</summary>
+      <div class="spm-guide-content">
+        <ul>
+          <li><strong>対応ありt検定：</strong>同じ被験者の2条件を比較します。両群の列数をそろえ、同じ被験者順に並べてください。</li>
+          <li><strong>Welchのt検定：</strong>異なる被験者からなる2群を比較します。群間で分散が等しいことを前提としません。</li>
+          <li><strong>Studentのt検定：</strong>異なる被験者からなる2群を、等分散を仮定して比較します。</li>
+          <li><strong>一元配置ANOVA：</strong>独立した3群以上を、等分散を仮定して比較します。このアプリでは反復測定ANOVAには対応していません。</li>
+        </ul>
+        <p>各列には1人・1観測の波形を入力し、同じ行が同じ時点・動作局面を表すようにそろえてください。同じ被験者の複数試行を、独立した被験者として数えないようにします。必要な時間正規化や動作局面の位置合わせは、解析前に行ってください。</p>
+        <p>パラメトリックSPMでは、残差の正規性など、選択した統計モデルの仮定を確認する必要があります。対応ありt検定では被験者ごとの条件差を対象に考えます。このアプリは正規性の検定や前提条件の自動診断を行いません。</p>
+      </div>
+    </details>
+    <details>
+      <summary>解析結果の読み方：閾値・有意区間・信頼区間</summary>
+      <div class="spm-guide-content">
+        <p><strong>SPM統計量と閾値：</strong>t値・F値の波形と、設定した有意水準αに対応する閾値を表示します。t検定は両側検定です。波形上の時点ごとに独立した検定を繰り返す方法とは異なり、波形全体を対象に推論します。</p>
+        <p><strong>有意区間（クラスター）：</strong>統計量が閾値を超えて連続する区間です。区間のp値はクラスターに対する値であり、区間内の各時点のp値ではありません。境界は推定値なので、差の発生時刻を厳密に確定するものとしては扱わないでください。</p>
+        <p><strong>平均波形と95%信頼区間：</strong>表示する信頼区間は各時点の平均に対する区間で、波形全体の同時信頼帯ではありません。信頼区間の重なりだけで有意差を判断せず、SPM解析結果を確認してください。</p>
+        <p>有意差がないことは、2群が同等であることの証明にはなりません。波形の差の大きさや研究上の意味も併せて評価してください。</p>
+        <p><a href="https://spm1d.org/spm1d-v0.4/doc/Stats1D/outputs.html" target="_blank" rel="noopener noreferrer">公式ドキュメント：解析出力の説明（英語・新しいタブ）</a></p>
+      </div>
+    </details>
+    <details>
+      <summary>ANOVAの事後比較と、研究報告に残す情報</summary>
+      <div class="spm-guide-content">
+        <p>ANOVAが有意でも、どの群の組み合わせに差があるかは別途確認が必要です。このアプリでは、ANOVAが有意な場合に全ペアを等分散・両側t検定で比較し、群間の多重比較をBonferroni法（α / 比較数）で補正できます。</p>
+        <p>SPMの事後比較では、ペアごとに平滑性を推定することによる妥当性の制約が公式に説明されています。主解析との整合性を確認し、報告時にはこの制約を明記してください。</p>
+        <p><a href="https://spm1d.org/spm1d-v0.4/doc/PostHoc/anova.html" target="_blank" rel="noopener noreferrer">公式ドキュメント：ANOVA事後比較の方法と制約（英語・新しいタブ）</a></p>
+        <p>研究報告には、各群の被験者数、対応の有無、前処理・時間正規化の方法、解析範囲、検定方法、有意水準、事後比較の補正方法、使用したspm1dのバージョン、SPM閾値、有意区間とp値を残してください。このアプリでは、入力・設定・解析結果をJSONとして保存できます。</p>
+      </div>
+    </details>
+  </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261125-display-cleanup"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261125-remove-input-guide"></script>
 </body></html>

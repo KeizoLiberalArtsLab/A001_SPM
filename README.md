@@ -31,8 +31,15 @@ Excel読み込みにはSheetJS CE 0.20.3を同梱しています。
 
 ## 起動
 
-このディレクトリで `python3 -m http.server 8765 --directory dist` を実行し、
-`http://localhost:8765` を開きます。`file://` ではWorkerが動きません。
+VS Codeでこの `SPM` フォルダーを開き、Run and Debugから
+「SPM: ローカルで起動・デバッグ」を選んでF5を押すと、
+ローカルHTTPサーバーとChromeが起動します。
+
+ターミナルから起動する場合は、このディレクトリで
+`python3 -m http.server 8765 --bind 127.0.0.1 --directory web-app/dist` を実行し、
+`http://127.0.0.1:8765` を開きます。`file://` ではJavaScriptモジュールとWorkerが動かず、
+サンプルの読み込みや解析を利用できません。
+サーバーの終了は、VS Codeの「タスクの終了」または実行中のターミナルでCtrl+Cを押します。
 公開時は `dist/` をHTTPSの静的ホスティングに配置します。
 
 ## 入力
