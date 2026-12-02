@@ -4,11 +4,17 @@
 
 **[SPM Waveform Labを開く](https://keizoliberalartslab.github.io/A001_SPM/)**
 
-配布用URL： https://keizoliberalartslab.github.io/A001_SPM/
+学生への配布用URL（コピー用）：
+
+```text
+https://keizoliberalartslab.github.io/A001_SPM/
+```
 
 Windows・Macのブラウザーから利用できます。ChatGPTアカウントは不要です。ブラウザー版は解析エンジンを外部配信元から読み込むため、ネット接続が必要です。入力データの送信は行いません。
 
 ## オフラインのスタンドアロン版
+
+[ダウンロード一覧（Windows・Mac）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest)
 
 - [Windows x64版（一般的なWindows PC）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-x64.zip)
 - [Windows ARM64版](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-arm64.zip)
