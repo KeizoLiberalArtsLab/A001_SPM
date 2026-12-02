@@ -1,5 +1,21 @@
 # SPM Waveform Lab
 
+## 公開URL（ChatGPTサインイン不要）
+
+**[SPM Waveform Labを開く](https://keizoliberalartslab.github.io/A001_SPM/)**
+
+配布用URL： https://keizoliberalartslab.github.io/A001_SPM/
+
+Windows・Macのブラウザーから利用できます。ChatGPTアカウントは不要です。ブラウザー版は解析エンジンを外部配信元から読み込むため、ネット接続が必要です。入力データの送信は行いません。
+
+## オフラインのスタンドアロン版
+
+- [Windows x64版（一般的なWindows PC）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-x64.zip)
+- [Windows ARM64版](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-arm64.zip)
+- [Mac Apple Silicon版（M1以降）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-arm64.dmg)
+
+WindowsはZIPを「すべて展開」し、フォルダー内のアプリを起動してください。MacはDMG内のアプリをApplicationsへコピーします。解析エンジンを同梱しているため、利用時のネット接続・ChatGPTサインイン・Pythonの別途インストールは不要です。Windows版は実機未検証、Mac版はアドホック署名で未公証です。
+
 Excelから表をコピーしてセルへ貼り付け、SPM1D解析を行う静的Webアプリ。
 元のColabノートブックは変更していません。
 
