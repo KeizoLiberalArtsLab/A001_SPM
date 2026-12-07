@@ -137,6 +137,38 @@
         </ol>
       </div>
     </details>
+    <details id="reporting-spm-ja" lang="ja" translate="no" data-user-content>
+      <summary>SPM解析の論文での書き方：日本語の例文と参考文献</summary>
+      <div class="spm-guide-content">
+        <p>［ ］内は実際のデータや解析設定に置き換えてください。バージョンにはアプリのバージョンではなく、解析結果画面または出力ファイルに記載されたspm1dのバージョンを記入します。研究デザインに合う検定の例文を一つ選んでください。</p>
+
+        <h3>方法：共通の記述</h3>
+        <p>［測定項目］の波形を［解析範囲、例：歩行周期の0～100%］にわたって比較するため、Pythonパッケージspm1d（バージョン［版番号］；Pataky, 2012）を用いて一次元統計的パラメトリックマッピング（SPM1D）を行った。波形は［実施した前処理、位置合わせ、時間正規化の方法］で処理し、1波形あたり［時点数］点とした。</p>
+
+        <h3>方法：実施した検定を一つ選ぶ</h3>
+        <ul>
+          <li><strong>対応ありt検定：</strong>同一の参加者［n］名における［条件A］と［条件B］を、両側の対応のあるSPM{t}検定で比較した。</li>
+          <li><strong>対応なしt検定（等分散）：</strong>［群A、n＝…］と［群B、n＝…］を、等分散を仮定した両側の対応のないSPM{t}検定で比較した。</li>
+          <li><strong>対応なしt検定（不等分散）：</strong>［群A、n＝…］と［群B、n＝…］を、等分散を仮定しない両側のSPM{t}検定（Welch型）で比較した。</li>
+          <li><strong>一元配置分散分析：</strong>［各群と標本数］を、等分散を仮定した独立群の一元配置SPM{F}分散分析で比較した。この例文は反復測定分散分析には使用できない。</li>
+        </ul>
+        <p>同じ参加者の複数試行をまとめた場合は、参加者ごとの代表波形をどのように求めたかを記載してください。反復試行を別々の参加者として数えないでください。</p>
+
+        <h3>方法：統計的推論と事後比較</h3>
+        <p>解析範囲全体に対して、ランダム場理論に基づき、有意水準α＝［値、例：0.05］に対応するSPMの臨界閾値を求めた（Pataky, 2016）。有意クラスターごとに、その範囲とクラスター単位のp値を報告した。</p>
+        <p><strong>事後比較を実施した場合のみ：</strong>全体のSPM{F}検定が有意であったため、すべての群の組み合わせについて、等分散を仮定した両側SPM{t}検定を行った。［m］組の比較に対してBonferroni補正を適用した（各比較の有意水準＝［α］/［m］）。平滑性は群の組み合わせごとに推定したため、事後比較の結果は全体の検定結果と併せて解釈した。</p>
+
+        <h3>結果：記述例</h3>
+        <p>［検定名または比較した条件・群］では、SPM{t}（またはSPM{F}）の統計量波形が臨界閾値［値］を越え、［開始］から［終了］［単位］に有意クラスターが認められた（クラスター単位のp＝［値］）。</p>
+        <p>事後比較では、比較した群とBonferroni補正後のクラスター単位のp値を記載してください。クラスターの境界は観察された有意区間を示すもので、効果の正確な開始・終了時点を特定するものではありません。</p>
+
+        <h3>参考文献</h3>
+        <ol>
+          <li><strong>spm1dの原著：</strong>Pataky, T. C. (2012). One-dimensional statistical parametric mapping in Python. <i>Computer Methods in Biomechanics and Biomedical Engineering, 15</i>(3), 295–301. <a href="https://doi.org/10.1080/10255842.2010.527837" target="_blank" rel="noopener noreferrer">doi:10.1080/10255842.2010.527837</a></li>
+          <li><strong>一次元ランダム場理論の実装：</strong>Pataky, T. C. (2016). rft1d: Smooth one-dimensional random field upcrossing probabilities in Python. <i>Journal of Statistical Software, 71</i>(7), 1–22. <a href="https://doi.org/10.18637/jss.v071.i07" target="_blank" rel="noopener noreferrer">doi:10.18637/jss.v071.i07</a></li>
+        </ol>
+      </div>
+    </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
 <script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261207-spm-versions"></script>

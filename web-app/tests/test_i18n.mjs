@@ -6,8 +6,10 @@ import {translate, setLanguage, getLanguage, createLocalizer} from '../dist/i18n
 
 test('English and Italian cover all static Japanese UI text and attributes', () => {
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  const texts = [...html.matchAll(/>([^<>]+)</g)].map(m => m[1].trim());
-  for (const match of html.matchAll(/(?:aria-label|placeholder|content)="([^"]+)"/g)) texts.push(match[1]);
+  // The explicitly fixed Japanese translation stays available in every interface language.
+  const interfaceHtml = html.replace(/<details id="reporting-spm-ja" lang="ja" translate="no" data-user-content>[\s\S]*?<\/details>/, '');
+  const texts = [...interfaceHtml.matchAll(/>([^<>]+)</g)].map(m => m[1].trim());
+  for (const match of interfaceHtml.matchAll(/(?:aria-label|placeholder|content)="([^"]+)"/g)) texts.push(match[1]);
   for (const source of texts.filter(t => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) && t !== '日本語')) {
     for (const lang of ['en', 'it']) assert.notEqual(translate(source, lang), source, `${lang}: ${source}`);
   }
@@ -41,4 +43,17 @@ test('switching and live updates preserve source text and leave field values unt
   setLanguage('it');localize(); assert.equal(text.nodeValue,' Inserimento dati '); assert.equal(field.attributes['aria-label'],'Titolo');
   text.nodeValue='解析完了';localize();assert.equal(text.nodeValue,'Analisi completata');
   setLanguage('ja');localize();assert.equal(text.nodeValue,'解析完了');assert.equal(field.attributes['aria-label'],'タイトル');
+});
+
+test('both manuscript examples retain four test designs and matching citations', () => {
+  const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const section = id => html.split('<details id="' + id + '"')[1].split('</details>')[0];
+  const references = section => [...section.matchAll(/href="(https:\/\/doi\.org\/[^"]+)"/g)].map(m => m[1]);
+  const english = section('reporting-spm'), japanese = section('reporting-spm-ja');
+  assert.match(english, /lang="en"/);
+  assert.match(japanese, /lang="ja" translate="no" data-user-content/);
+  assert.equal((english.match(/<li><strong>/g) || []).length, 4);
+  assert.equal((japanese.split('<ol>')[0].match(/<li><strong>/g) || []).length, 4);
+  assert.equal(references(japanese).length, 2);
+  assert.deepEqual(references(japanese), references(english));
 });
