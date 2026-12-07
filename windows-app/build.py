@@ -16,7 +16,7 @@ MAC = PROJECT / 'mac-app'
 SOURCE = MAC / 'release/SPM Waveform Lab.app/Contents/Resources/app'
 CACHE = ROOT / 'cache'
 RELEASE = ROOT / 'release'
-VERSION = '1.0.0'
+VERSION = '1.1.1'
 ELECTRON = '45.5.0'
 
 def download(url, dest, sha=None):

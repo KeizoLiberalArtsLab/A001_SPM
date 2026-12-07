@@ -33,7 +33,7 @@ for name in ['index.html','app.js','translations.mjs']:
     f.write_text(text)
 bundle_runtime(site, CACHE, ELECTRON)
 with open(contents/'Info.plist','rb') as f:info=plistlib.load(f)
-info.update(CFBundleName='SPM Waveform Lab',CFBundleDisplayName='SPM Waveform Lab',CFBundleIdentifier='lab.keizoliberalarts.spmwaveform',CFBundleShortVersionString='1.0.0',CFBundleVersion='1',NSHumanReadableCopyright='SPM Waveform Lab; third-party licenses included in Resources/app/site/runtime.')
+info.update(CFBundleName='SPM Waveform Lab',CFBundleDisplayName='SPM Waveform Lab',CFBundleIdentifier='lab.keizoliberalarts.spmwaveform',CFBundleShortVersionString='1.1.1',CFBundleVersion='3',NSHumanReadableCopyright='SPM Waveform Lab; third-party licenses included in Resources/app/site/runtime.')
 with open(contents/'Info.plist','wb') as f:plistlib.dump(info,f)
 # Bundle redistribution notices and exact pinned runtime package inventory.
 shutil.copy2(stage/'LICENSE',resources/'Electron-LICENSE.txt')

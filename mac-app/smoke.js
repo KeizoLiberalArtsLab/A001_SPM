@@ -1,4 +1,17 @@
 (async () => {
+  const guideIds = ['reporting-spm', 'reporting-spm-ja'];
+  for (const id of guideIds) {
+    const guide = document.getElementById(id);
+    if (!guide || !guide.querySelector('summary') || guide.querySelectorAll('ul li').length !== 4) {
+      throw Error('Missing manuscript examples: ' + id);
+    }
+    guide.querySelector('summary').click();
+    if (!guide.open) throw Error('Cannot open manuscript examples: ' + id);
+    for (const doi of ['10.1080/10255842.2010.527837', '10.18637/jss.v071.i07']) {
+      if (!guide.querySelector('a[href="https://doi.org/' + doi + '"]')) throw Error('Missing citation: ' + doi);
+    }
+    guide.querySelector('summary').click();
+  }
   function analyze(worker, spm1dVersion, test) {
     const cells = [['time',...Array(8).fill('A'),...Array(8).fill('B'),...Array(8).fill('C')]];
     for(let t=0;t<=100;t++)cells.push([t,...Array.from({length:24},(_,j)=>Math.sin(t/18)+Math.sin(t/(7+j*.13)+j)*.15 + Math.cos(j*2.1)*.2 + Math.floor(j/8)*Math.exp(-(((t-50)/18)**2))*.5)]);

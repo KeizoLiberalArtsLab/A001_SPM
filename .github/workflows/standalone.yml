@@ -1,0 +1,60 @@
+name: Build standalone editions
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/offline-spm1d-1.1.1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the Apple Silicon app
+        run: |
+          test "$(uname -m)" = arm64
+          python3 mac-app/build.py
+          app='mac-app/release/SPM Waveform Lab.app'
+          codesign --verify --deep --strict "$app"
+          SPM_SMOKE_EXPORT_DIR="$RUNNER_TEMP/spm-exports" \
+            "$app/Contents/MacOS/Electron" --offline-smoke --user-data-dir="$RUNNER_TEMP/spm-profile"
+      - name: Package Mac disk image and Windows ZIPs
+        run: |
+          mkdir -p "$RUNNER_TEMP/standalone" "$RUNNER_TEMP/dmg-source"
+          ditto 'mac-app/release/SPM Waveform Lab.app' "$RUNNER_TEMP/dmg-source/SPM Waveform Lab.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg-source/Applications"
+          image="$RUNNER_TEMP/standalone/SPM-Waveform-Lab-1.1.1-arm64.dmg"
+          hdiutil create -volname 'SPM Waveform Lab 1.1.1' -srcfolder "$RUNNER_TEMP/dmg-source" -format UDZO "$image"
+          hdiutil verify "$image"
+          python3 windows-app/build.py
+          cp windows-app/release/*.zip "$RUNNER_TEMP/standalone/"
+          cd "$RUNNER_TEMP/standalone"
+          for file in *.dmg *.zip; do shasum -a 256 "$file" > "$file.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPM-Waveform-Lab-1.1.1-Mac-Apple-Silicon
+          path: |
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-arm64.dmg
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-arm64.dmg.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPM-Waveform-Lab-1.1.1-Windows-x64
+          path: |
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-win-x64.zip
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-win-x64.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPM-Waveform-Lab-1.1.1-Windows-ARM64
+          path: |
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-win-arm64.zip
+            ${{ runner.temp }}/standalone/SPM-Waveform-Lab-1.1.1-win-arm64.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
