@@ -42,7 +42,9 @@
     <details id="paste-box"><summary>まとめて貼り付ける入力欄を使う</summary><p class="muted">スマートフォンなどでセルへの貼り付けが難しい場合に使えます。</p><textarea id="paste-text" rows="5" placeholder="Time (%)&#9;A&#9;A&#9;B&#9;B&#10;0&#9;10&#9;11&#9;12&#9;13" aria-label="表全体の貼り付け欄"></textarea><button id="apply-paste">入力表に反映</button></details>
   </section>
   <div class="workspace">
-    <aside class="card settings"><h2>解析設定</h2><label>検定方法<select id="test"><option value="paired">対応あり t検定</option><option value="welch">Welchのt検定（対応なし）</option><option value="student">Studentのt検定（対応なし・等分散）</option><option value="anova">一元配置ANOVA（対応なし・等分散）</option></select></label><p id="test-note" class="muted"></p>
+    <aside class="card settings"><h2>解析設定</h2><label>spm1d バージョン<select id="spm-version" aria-describedby="spm-version-note">
+        <option value="0.5.1" selected>0.5.1（最新版）</option><option value="0.4.54">0.4.54（従来版）</option>
+      </select></label><p id="spm-version-note" class="muted">バージョンによって解析結果が異なる場合があります。</p><label>検定方法<select id="test"><option value="paired">対応あり t検定</option><option value="welch">Welchのt検定（対応なし）</option><option value="student">Studentのt検定（対応なし・等分散）</option><option value="anova">一元配置ANOVA（対応なし・等分散）</option></select></label><p id="test-note" class="muted"></p>
       <fieldset id="group-picker"><legend>比較するグループ</legend><div id="group-controls"></div></fieldset>
       <div id="pairing"><label class="check"><input id="paired-confirm" type="checkbox">両群が同じ被験者順で並んでいる</label><p class="muted">各群の左から1列目同士、2列目同士…をペアにします。</p></div>
       <label>有意水準 α<select id="alpha"><option value="0.05">0.05</option><option value="0.01">0.01</option><option value="0.1">0.10</option></select></label>
@@ -105,5 +107,5 @@
     </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261125-i18n"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261207-spm-versions"></script>
 </body></html>

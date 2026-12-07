@@ -1,5 +1,10 @@
 // Japanese source text maps to English and Italian UI translations.
 export const messages = {
+  "spm1d バージョン": ["spm1d version", "Versione di spm1d"],
+  "0.5.1（最新版）": ["0.5.1 (latest)", "0.5.1 (più recente)"],
+  "0.4.54（従来版）": ["0.4.54 (legacy)", "0.4.54 (precedente)"],
+  "バージョンによって解析結果が異なる場合があります。": ["Results may differ by version.", "I risultati possono variare in base alla versione."],
+
   "言語": [
     "Language",
     "Lingua"

@@ -6,9 +6,28 @@ from itertools import combinations
 import numpy as np
 from scipy.stats import t as student_t
 import spm1d
+from importlib.metadata import version
+
+SPM_VERSION = version('spm1d')
+SPM_V05 = SPM_VERSION.startswith('0.5.')
+
+
+def independent_ttest(y0, y1, equal_var):
+    if SPM_V05:
+        return spm1d.stats.ttest2(y0, y1, cov_model='iid' if equal_var else 'unstructured')
+    return spm1d.stats.ttest2(y0, y1, equal_var=equal_var)
+
+
+def infer(field, alpha, two_tailed=False):
+    if SPM_V05:
+        return field.inference(alpha, dirn=0) if two_tailed else field.inference(alpha)
+    return field.inference(alpha, two_tailed=True) if two_tailed else field.inference(alpha)
+
 
 
 def analyze(payload):
+    if payload.get('spm1dVersion', SPM_VERSION) != SPM_VERSION:
+        raise ValueError('選択したバージョンと解析エンジンが一致しません。')
     matrix = payload['cells']
     if len(matrix) < 4:
         raise ValueError('グループ名の行と、3時点以上のデータが必要です。')
@@ -57,7 +76,8 @@ def analyze(payload):
 
     def inference_result(inference, label, family_size=1):
         z = np.asarray(inference.z, dtype=float)
-        if not np.isfinite(z).all() or not np.isfinite(inference.zstar):
+        threshold = inference.zc if SPM_V05 else inference.zstar
+        if not np.isfinite(z).all() or not np.isfinite(threshold):
             raise ValueError('統計量を計算できません。観測数・分散・波形を確認してください。')
         clusters = []
         for c in inference.clusters:
@@ -69,7 +89,7 @@ def analyze(payload):
                 'p': p, 'pAdjusted': min(1.0, p * family_size),
                 'significant': bool(p <= alpha / family_size),
             })
-        return {'label': label, 'statistic': z.tolist(), 'threshold': float(inference.zstar),
+        return {'label': label, 'statistic': z.tolist(), 'threshold': float(threshold),
                 'reject': bool(inference.h0reject), 'clusters': clusters,
                 'alpha': alpha / family_size, 'comparisons': family_size,
                 'df': [float(v) for v in inference.df]}
@@ -79,17 +99,17 @@ def analyze(payload):
         if kind == 'paired':
             field = spm1d.stats.ttest_paired(*ys)
         elif kind in ('student', 'welch'):
-            field = spm1d.stats.ttest2(*ys, equal_var=kind == 'student')
+            field = independent_ttest(*ys, equal_var=kind == 'student')
         else:
-            field = spm1d.stats.anova1(ys, equal_var=True)
-        inf = field.inference(alpha=alpha) if kind == 'anova' else field.inference(alpha=alpha, two_tailed=True)
+            field = spm1d.stats.anova1(np.vstack(ys), np.repeat(np.arange(len(ys)), [len(y) for y in ys]), cov_model='iid') if SPM_V05 else spm1d.stats.anova1(ys, equal_var=True)
+        inf = infer(field, alpha, two_tailed=kind != 'anova')
         main = inference_result(inf, 'One-way ANOVA' if kind == 'anova' else f'{selected[0]} / {selected[1]}')
         posthoc = []
         if kind == 'anova' and payload.get('posthoc') and inf.h0reject:
             count = len(ys) * (len(ys) - 1) // 2
             for i, j in combinations(range(len(ys)), 2):
-                pair = spm1d.stats.ttest2(ys[i], ys[j], equal_var=True)
-                pi = pair.inference(alpha=alpha / count, two_tailed=True)
+                pair = independent_ttest(ys[i], ys[j], equal_var=True)
+                pi = infer(pair, alpha / count, two_tailed=True)
                 posthoc.append(inference_result(pi, f'{selected[i]} / {selected[j]}', count))
     summaries = []
     for name, y in zip(selected, ys):
@@ -98,7 +118,7 @@ def analyze(payload):
         summaries.append({'name': name, 'n': y.shape[0], 'mean': mean.tolist(),
                           'lower': (mean - ci).tolist(), 'upper': (mean + ci).tolist()})
     return {'x': x.tolist(), 'groups': summaries, 'main': main, 'posthoc': posthoc,
-            'test': kind, 'alpha': alpha, 'spm1dVersion': spm1d.__version__,
+            'test': kind, 'alpha': alpha, 'spm1dVersion': SPM_VERSION,
             'warnings': list(dict.fromkeys(str(w.message) for w in caught)),
             'posthocSkipped': bool(kind == 'anova' and payload.get('posthoc') and not inf.h0reject)}
 
