@@ -16,9 +16,9 @@ Windows・Macのブラウザーから利用できます。ChatGPTアカウント
 
 [ダウンロード一覧（Windows・Mac）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest)
 
-- [Windows x64版（一般的なWindows PC）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-x64.zip)
-- [Windows ARM64版](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-win-arm64.zip)
-- [Mac Apple Silicon版（M1以降）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/latest/download/SPM-Waveform-Lab-1.0.0-arm64.dmg)
+- [Windows x64版（一般的なWindows PC）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/download/v1.1.1-standalone/SPM-Waveform-Lab-1.1.1-win-x64.zip)
+- [Windows ARM64版](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/download/v1.1.1-standalone/SPM-Waveform-Lab-1.1.1-win-arm64.zip)
+- [Mac Apple Silicon版（M1以降）](https://github.com/KeizoLiberalArtsLab/A001_SPM/releases/download/v1.1.1-standalone/SPM-Waveform-Lab-1.1.1-arm64.dmg)
 
 WindowsはZIPを「すべて展開」し、フォルダー内のアプリを起動してください。MacはDMG内のアプリをApplicationsへコピーします。解析エンジンを同梱しているため、利用時のネット接続・ChatGPTサインイン・Pythonの別途インストールは不要です。Windows版は実機未検証、Mac版はアドホック署名で未公証です。
 
