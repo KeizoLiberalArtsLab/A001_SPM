@@ -4,11 +4,11 @@
 配布用DMGではアプリをApplicationsフォルダへドラッグしてから起動します。
 Apple Silicon（M1以降）・macOS 13以降用です。Intel Mac版は含まれません。
 PythonやNode.jsのインストール、ネット接続は利用時に不要です。
-Web版のコード・公開URLは変更していません。
+Web版と同じ画面および検定を使用します。
 
 ## オフライン動作
 
-画面、Excel読込、Pyodide 0.27.7、spm1d 0.4.54、およびNumPy・SciPy・Matplotlibと推移的依存をアプリ内に同梱します。
+画面、Excel読込、Pyodide 0.27.7、spm1d 0.5.1と0.4.54、およびNumPy・SciPy・Matplotlibと推移的依存をアプリ内に同梱します。
 Electron 45.5.0上で127.0.0.1のみの一時HTTPサーバーから読み込みます。
 アプリのセッションは外部URLへの通信を遮断します。外部参考リンクはオフラインでは開けません。
 入力データは解析Worker内で処理し、保存ボタンから指定したファイルのみ書き出します。
@@ -27,7 +27,7 @@ python3 mac-app/build.py
 
 ## 確認
 
-`--offline-smoke`は新規プロファイルで、4種の検定、ANOVAの事後比較、言語切替、Excel取込、結果グラフを検証して終了します。
+`--offline-smoke`は新規プロファイルで、両バージョンでの4種の検定、プルダウン切替、ANOVAの事後比較、言語切替、Excel取込、結果グラフを検証して終了します。
 
 ```sh
 env -u ELECTRON_RUN_AS_NODE \

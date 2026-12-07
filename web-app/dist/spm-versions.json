@@ -1,0 +1,13 @@
+{
+  "default": "0.5.1",
+  "versions": {
+    "0.5.1": {
+      "pyodidePackages": ["h5py", "pandas", "wrapt", "narwhals", "typing-extensions"],
+      "wheels": {"interface-meta": "2.0.1", "formulaic": "1.2.2", "rft1d": "0.2.11", "spm1d": "0.5.1"}
+    },
+    "0.4.54": {
+      "pyodidePackages": [],
+      "wheels": {"spm1d": "0.4.54"}
+    }
+  }
+}

@@ -8,6 +8,19 @@ import spm1d
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'dist'))
 from analysis import analyze, analyze_json
+from importlib.metadata import version
+
+IS_V05 = version("spm1d").startswith("0.5.")
+
+def direct_t(field, alpha):
+    return field.inference(alpha, **({"dirn": 0} if IS_V05 else {"two_tailed": True}))
+
+def direct_independent(y0, y1, pooled):
+    options = {"cov_model": "iid" if pooled else "unstructured"} if IS_V05 else {"equal_var": pooled}
+    return spm1d.stats.ttest2(y0, y1, **options)
+
+def threshold(fit):
+    return fit.zc if IS_V05 else fit.zstar
 
 
 class AnalysisTests(unittest.TestCase):
@@ -32,21 +45,22 @@ class AnalysisTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 p = self.payload(kind)
                 if kind == 'paired':
-                    expected = spm1d.stats.ttest_paired(*self.ys[:2]).inference(.05, two_tailed=True)
+                    expected = direct_t(spm1d.stats.ttest_paired(*self.ys[:2]), .05)
                 elif kind == 'anova':
-                    expected = spm1d.stats.anova1(self.ys, equal_var=True).inference(.05)
+                    expected = (spm1d.stats.anova1(np.vstack(self.ys), np.repeat([0, 1, 2], 8), cov_model="iid")
+                                if IS_V05 else spm1d.stats.anova1(self.ys, equal_var=True)).inference(.05)
                 else:
-                    expected = spm1d.stats.ttest2(*self.ys[:2], equal_var=kind == 'student').inference(.05, two_tailed=True)
+                    expected = direct_t(direct_independent(*self.ys[:2], pooled=kind == 'student'), .05)
                 out = analyze(p)
                 np.testing.assert_allclose(out['main']['statistic'], expected.z)
-                self.assertAlmostEqual(out['main']['threshold'], expected.zstar)
+                self.assertAlmostEqual(out['main']['threshold'], threshold(expected))
                 self.assertEqual(out['main']['reject'], expected.h0reject)
                 for cluster, original in zip(out['main']['clusters'], expected.clusters):
                     self.assertAlmostEqual(cluster['start'], np.interp(original.endpoints[0], np.arange(81), self.x))
                 if kind == 'anova':
                     self.assertEqual(len(out['posthoc']), 3)
-                    direct = spm1d.stats.ttest2(*self.ys[:2], equal_var=True).inference(.05 / 3, two_tailed=True)
-                    self.assertAlmostEqual(out['posthoc'][0]['threshold'], direct.zstar)
+                    direct = direct_t(direct_independent(*self.ys[:2], pooled=True), .05 / 3)
+                    self.assertAlmostEqual(out['posthoc'][0]['threshold'], threshold(direct))
                     for cluster in out['posthoc'][0]['clusters']:
                         self.assertAlmostEqual(cluster['pAdjusted'], min(1, cluster['p'] * 3))
 
@@ -85,7 +99,10 @@ class AnalysisTests(unittest.TestCase):
     def test_json_serializable(self):
         import json
         out = json.loads(analyze_json(json.dumps(self.payload())))
-        self.assertEqual(out['spm1dVersion'], '0.4.54')
+        self.assertEqual(out['spm1dVersion'], version('spm1d'))
+        p = self.payload(); p['spm1dVersion'] = '0.0.0'
+        with self.assertRaisesRegex(ValueError, '一致しません'):
+            analyze(p)
 
 
 if __name__ == '__main__':

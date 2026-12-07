@@ -1,22 +1,25 @@
 (async () => {
-  const worker = new Worker('./worker.js');
-  function analyze(test) {
+  function analyze(worker, spm1dVersion, test) {
     const cells = [['time',...Array(8).fill('A'),...Array(8).fill('B'),...Array(8).fill('C')]];
     for(let t=0;t<=100;t++)cells.push([t,...Array.from({length:24},(_,j)=>Math.sin(t/18)+Math.sin(t/(7+j*.13)+j)*.15 + Math.cos(j*2.1)*.2 + Math.floor(j/8)*Math.exp(-(((t-50)/18)**2))*.5)]);
     window.__smokeCells=cells;
     return new Promise((resolve,reject)=>{
       worker.onmessage=({data})=>{if(data.type==='error')reject(Error(data.text));if(data.type==='result')resolve(data.result);};
       worker.onerror=reject;
-      worker.postMessage({cells,hasTime:true,test,groups:test==='anova'?['A','B','C']:['A','B'],alpha:.05,pairedConfirmed:true,posthoc:true});
+      worker.postMessage({spm1dVersion,cells,hasTime:true,test,groups:test==='anova'?['A','B','C']:['A','B'],alpha:.05,pairedConfirmed:true,posthoc:true});
     });
   }
   const results=[];
-  for(const test of ['paired','student','welch','anova']) {
-    const r=await analyze(test);
-    if(r.spm1dVersion!=='0.4.54' || !Number.isFinite(r.main.threshold) || r.main.statistic.length!==101)throw Error('Invalid result '+test);
-    results.push({test,threshold:r.main.threshold,reject:r.main.reject,posthoc:r.posthoc?.length});
+  for(const version of ['0.5.1', '0.4.54']) {
+    const worker = new Worker('./worker.js');
+    try {
+      for(const test of ['paired','student','welch','anova']) {
+        const r=await analyze(worker,version,test);
+        if(r.spm1dVersion!==version || !Number.isFinite(r.main.threshold) || r.main.statistic.length!==101)throw Error('Invalid result '+version+' '+test);
+        results.push({version,test,threshold:r.main.threshold,reject:r.main.reject,posthoc:r.posthoc?.length});
+      }
+    } finally {worker.terminate();}
   }
-  worker.terminate();
   const language=document.querySelector('#language');
   language.value='en';language.dispatchEvent(new Event('change'));
   await new Promise(r=>setTimeout(r,100));
@@ -31,10 +34,19 @@
   if(!document.querySelector('#file-error').hidden)throw Error('Excel import failed');
   document.querySelector('#apply-file').click();
   document.querySelector('#paired-confirm').checked=true;
-  document.querySelector('#run').click();
-  await waitFor(()=>!document.querySelector('#result-content').hidden || !document.querySelector('#error').hidden);
-  if(!document.querySelector('#error').hidden)throw Error(document.querySelector('#error').textContent);
-  if(document.querySelectorAll('svg.plot').length<2)throw Error('Plots missing');
+  const selector=document.querySelector('#spm-version');
+  if(selector.value!=='0.5.1')throw Error('Latest version is not the default');
+  for(const version of ['0.5.1','0.4.54','0.5.1']){
+    if(selector.value!==version){
+      selector.value=version;selector.dispatchEvent(new Event('change'));
+      if(!document.querySelector('#result-content').hidden)throw Error('Previous result was not invalidated');
+    }
+    document.querySelector('#run').click();
+    await waitFor(()=>!document.querySelector('#result-content').hidden || !document.querySelector('#error').hidden);
+    if(!document.querySelector('#error').hidden)throw Error(document.querySelector('#error').textContent);
+    if(document.querySelectorAll('svg.plot').length<2)throw Error('Plots missing');
+    if(!document.querySelector('#result-content').textContent.includes('spm1d '+version))throw Error('Wrong engine version');
+  }
   const response=await fetch('./vendor/xlsx.full.min.js');if(!response.ok)throw Error('Missing Excel reader');
   document.querySelector('#save-json').click();
   document.querySelector('#save-csv').click();

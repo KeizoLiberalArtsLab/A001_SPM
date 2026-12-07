@@ -274,6 +274,19 @@ $('apply-paste').onclick=()=>applyPaste($('paste-text').value,0,0,true);
 $('has-time').onchange=()=>{invalidate();refreshGroups();};$('test').onchange=testChanged;
 ['alpha','posthoc'].forEach(id=>$(id).addEventListener('change',invalidate));
 $('apply-plot-labels').onclick=()=>{if(result){snapshot.title=$('plot-title').value;snapshot.xlabel=$('xlabel').value;snapshot.ylabel=$('ylabel').value;renderResults();}};
+$('spm-version').onchange=()=>{
+  const pairedConfirmed=$('paired-confirm').checked;
+  const hadRun=busy || Boolean(result) || Boolean(snapshot);
+  invalidate();
+  engine?.terminate();engine=undefined;snapshot=undefined;
+  $('paired-confirm').checked=pairedConfirmed;
+  $('error').hidden=true;
+  if(hadRun){
+    $('result-content').hidden=true;$('empty-result').hidden=false;
+    $('result-tag').textContent='再解析が必要';$('result-tag').className='tag';
+    $('status').textContent='データまたは設定を変更しました。解析を再実行してください。';
+  }
+};
 $('cancel').onclick=stopEngine;
 $('run').onclick=()=> {
   clearTimeout(changeTimer);refreshGroups();$('error').hidden=true;
@@ -281,17 +294,18 @@ $('run').onclick=()=> {
   if(matrix.length<4){showError('グループ名と3時点以上の波形データを入力してください。');return;}
   if((test==='anova'&&selected.length<3)||(test!=='anova'&&(selected.length!==2||selected[0]===selected[1]))){showError('t検定では異なる2群、ANOVAでは3群以上を選んでください。');return;}
   if(test==='paired'&&!$('paired-confirm').checked){showError('両群が同じ被験者順に並んでいることを確認し、チェックを入れてください。');return;}
-  const payload={cells:matrix,hasTime:$('has-time').checked,test,groups:[...selected],alpha:+$('alpha').value,pairedConfirmed:$('paired-confirm').checked,posthoc:$('posthoc').checked};
+  const payload={spm1dVersion:$('spm-version').value,cells:matrix,hasTime:$('has-time').checked,test,groups:[...selected],alpha:+$('alpha').value,pairedConfirmed:$('paired-confirm').checked,posthoc:$('posthoc').checked};
   snapshot={payload,title:$('plot-title').value,xlabel:$('xlabel').value,ylabel:$('ylabel').value,at:new Date().toISOString()};
   plotSettings={};result=undefined;$('result-content').hidden=true;$('empty-result').hidden=true;$('result-tag').textContent='解析中';setBusy(true);
   if(!engine){
-    engine=new Worker('./worker.js');
-    engine.onmessage=({data})=>{
+    const worker=engine=new Worker('./worker.js?v=20261207-spm-versions');
+    worker.onmessage=({data})=>{
+      if(engine!==worker) return;
       if(data.type==='status')$('status').textContent=data.text;
-      else if(data.type==='error'){setBusy(false);$('status').textContent='解析を完了できませんでした。';$('result-tag').textContent='要確認';showError(data.text.split('\n').filter(Boolean).slice(-3).join('\n'));}
+      else if(data.type==='error'){engine.terminate();engine=undefined;setBusy(false);$('status').textContent='解析を完了できませんでした。';$('result-tag').textContent='要確認';showError(data.text.split('\n').filter(Boolean).slice(-3).join('\n'));}
       else if(data.type==='result'){setBusy(false);result=data.result;$('status').textContent='';renderResults();}
     };
-    engine.onerror=()=>{stopEngine();$('result-tag').textContent='要確認';showError('解析エンジンを起動できませんでした。インターネット接続を確認して再実行してください。');};
+    worker.onerror=()=>{if(engine!==worker) return;stopEngine();$('result-tag').textContent='要確認';showError('解析エンジンを起動できませんでした。インターネット接続を確認して再実行してください。');};
   }
   engine.postMessage(payload);
 };

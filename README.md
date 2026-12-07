@@ -93,7 +93,12 @@ VS Codeでこの `SPM` フォルダーを開き、Run and Debugから
   SPMの事後比較には平滑性推定の制約があります。
   https://spm1d.org/spm1d-v0.4/doc/PostHoc/anova.html
 
-Pyodide 0.27.7、spm1d 0.4.54に固定。初回にCDNとPyPIから実行環境を取得します。
+解析設定の「spm1d バージョン」で **0.5.1（最新版・初期値）** と **0.4.54（従来版）** を切り替えられます。
+切替後は入力を保持し、解析結果は再実行で更新します。結果画面とCSV・JSONに使用バージョンが記録されます。
+同じ検定でもバージョンで結果が異なる場合があるので、再現時は元のバージョンを選んでください。
+検定の種類は従来どおりで、一元配置ANOVAは対応のない等分散の比較です（反復測定ANOVAは未対応）。
+
+ブラウザー版は、選択したバージョンの固定された解析エンジンを初回に取得します（Pyodide 0.27.7、CDN・PyPI）。
 入力はWeb Worker内で処理し、データ送信・ブラウザ永続保存は実装していません。
 初回起動にはネット接続と十分なメモリが必要です。
 
@@ -104,7 +109,7 @@ Pyodide 0.27.7、spm1d 0.4.54に固定。初回にCDNとPyPIから実行環境�
 
 ## 検証
 
-numpy / scipy / spm1d 0.4.54 / matplotlibのあるPython環境で
+numpy / scipy / matplotlib と spm1d 0.5.1 または 0.4.54 を入れた個別のPython環境で
 `python -m unittest discover -s tests -v` を実行。
 各検定をspm1dの直接呼び出しと照合し、時間座標への変換、Bonferroni閾値、
 不正入力の拒否、非有意ANOVAでの事後比較スキップを確認します。

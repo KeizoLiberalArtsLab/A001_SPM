@@ -77,7 +77,13 @@ def main():
     if not (SOURCE / 'site/runtime/runtime-inventory.json').is_file():
         raise SystemExit('Run python3 mac-app/build.py first to prepare the offline payload.')
     inventory = json.loads((SOURCE / 'site/runtime/runtime-inventory.json').read_text())
-    assert inventory['electron'] == ELECTRON and inventory['spm1d'] == '0.4.54'
+    configs = json.loads((PROJECT / 'web-app/dist/spm-versions.json').read_text())
+    bundled = json.loads((SOURCE / 'site/spm-versions.json').read_text())
+    assert inventory['electron'] == ELECTRON and inventory['defaultSpm1d'] == configs['default']
+    assert inventory['spm1dVersions'] == list(configs['versions'])
+    for version, definition in configs['versions'].items():
+        assert bundled['versions'][version]['wheels'] == definition['wheels']
+        assert all((SOURCE / 'site/runtime' / name).is_file() for name in bundled['versions'][version]['localWheels'])
     worker = (SOURCE / 'site/worker.js').read_text()
     assert 'https://' not in worker and 'deps=False' in worker
     # Ensure desktop sources have not changed since the tested payload was built.
