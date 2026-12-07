@@ -105,6 +105,38 @@
         <p>研究報告には、各群の被験者数、対応の有無、前処理・時間正規化の方法、解析範囲、検定方法、有意水準、事後比較の補正方法、使用したspm1dのバージョン、SPM閾値、有意区間とp値を残してください。このアプリでは、入力・設定・解析結果をJSONとして保存できます。</p>
       </div>
     </details>
+    <details id="reporting-spm" lang="en">
+      <summary>Writing about SPM in a paper: examples and references</summary>
+      <div class="spm-guide-content">
+        <p>Replace the bracketed text with the settings and data actually used. Use the spm1d version shown in the analysis results or export, not the app version. Choose only the test sentence that matches your study design.</p>
+
+        <h3>Methods: common wording</h3>
+        <p>We used one-dimensional statistical parametric mapping (SPM1D) as implemented in the Python package spm1d (version [version]; Pataky, 2012) to compare [outcome] waveforms over [analysis domain, e.g., 0–100% of the gait cycle]. Waveforms were [describe preprocessing, alignment, and time normalization, if used], with [number] samples per waveform.</p>
+
+        <h3>Methods: choose one test</h3>
+        <ul>
+          <li><strong>Paired t-test:</strong> We compared [condition A] and [condition B] in the same [n] participants using a two-tailed paired SPM{t} test.</li>
+          <li><strong>Independent t-test, equal variances:</strong> We compared [group A, n = …] and [group B, n = …] using a two-tailed independent-samples SPM{t} test assuming equal variances.</li>
+          <li><strong>Independent t-test, unequal variances:</strong> We compared [group A, n = …] and [group B, n = …] using a two-tailed unequal-variance (Welch-type) SPM{t} test for independent samples.</li>
+          <li><strong>One-way ANOVA:</strong> We compared [list groups and sample sizes] using a one-way between-subjects SPM{F} ANOVA assuming equal variances. This example is not for repeated-measures ANOVA.</li>
+        </ul>
+        <p>If multiple trials from a participant were combined, describe how the participant-level waveform was constructed. Do not count repeated trials as independent participants.</p>
+
+        <h3>Methods: inference and optional post hoc comparisons</h3>
+        <p>The critical SPM threshold was determined using random field theory at α = [value, e.g., 0.05] across the analysis domain (Pataky, 2016). We report the extent of each significant cluster and its cluster-level p-value.</p>
+        <p><strong>Add only if post hoc comparisons were used:</strong> Following a significant omnibus SPM{F} test, all group pairs were compared using two-tailed equal-variance SPM{t} tests. We applied a Bonferroni correction across the [m] pairwise comparisons (α per comparison = [α]/[m]). Smoothness was estimated separately for each pair, so we interpreted the post hoc results alongside the omnibus test.</p>
+
+        <h3>Results: example wording</h3>
+        <p>For [test or contrast], the SPM{t} [or SPM{F}] field crossed the critical threshold at [value], with a significant cluster spanning [start] to [end] [units] (cluster-level p = [value]).</p>
+        <p>For a post hoc contrast, identify the groups and report the Bonferroni-adjusted cluster p-value. Cluster boundaries describe the observed interval; they do not establish the exact onset or end of an effect.</p>
+
+        <h3>References</h3>
+        <ol>
+          <li>Pataky, T. C. (2012). One-dimensional statistical parametric mapping in Python. <i>Computer Methods in Biomechanics and Biomedical Engineering, 15</i>(3), 295–301. <a href="https://doi.org/10.1080/10255842.2010.527837" target="_blank" rel="noopener noreferrer">doi:10.1080/10255842.2010.527837</a></li>
+          <li>Pataky, T. C. (2016). rft1d: Smooth one-dimensional random field upcrossing probabilities in Python. <i>Journal of Statistical Software, 71</i>(7), 1–22. <a href="https://doi.org/10.18637/jss.v071.i07" target="_blank" rel="noopener noreferrer">doi:10.18637/jss.v071.i07</a></li>
+        </ol>
+      </div>
+    </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
 <script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261207-spm-versions"></script>
