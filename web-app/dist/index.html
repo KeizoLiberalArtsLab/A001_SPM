@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261215-source-row">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261215-source-id">
 </head>
 <body>
 <header class="topbar"><div class="brand-controls"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><label class="language-control"><span class="sr-only">言語</span><select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="it" lang="it">Italiano</option></select></label></div><span class="badge">ブラウザ内で解析</span><img class="university-logo" src="assets/hokusho-university.png" alt="北翔大学 HOKUSHO UNIVERSITY" width="2172" height="724"></header>
@@ -27,7 +27,7 @@
         <section class="column-config" aria-labelledby="column-title"><h3 id="column-title">グループ名・解析する列を確認</h3>
           <p class="muted">グループ名のない列は最初は選択しません。平均・標準偏差などの集計列を含めず、解析に使う波形列を選んでください。同じグループ名に変更すると1つの群にまとまります。</p>
           <div class="rename-controls"><label>変更するグループ<select id="rename-from"></select></label><label>新しいグループ名<input id="rename-to" type="text" placeholder="例：条件A"></label><button id="rename-group">グループ名を一括変更</button></div>
-          <div class="raw-preview column-list"><table><thead><tr><th>解析に使用</th><th>元ファイルの列</th><th>元ファイルの1行目</th><th>元のグループ名</th><th>解析で使うグループ名</th></tr></thead><tbody id="file-columns"></tbody></table></div>
+          <div class="raw-preview column-list"><table><thead><tr><th>解析に使用</th><th>元ファイルの列</th><th>元ファイルの1行目（番号）</th><th>元ファイルの2行目</th><th>元のグループ名</th><th>解析で使うグループ名</th></tr></thead><tbody id="file-columns"></tbody></table></div>
           <div id="import-group-summary" class="chips"></div><p id="column-edit-status" class="muted" role="status" aria-live="polite"></p>
         </section>
         <p class="muted">行番号は元ファイルのプレビューに対応します。従来のColab用Excelはグループ名5行目・データ開始6行目を候補として設定します。名前の変更と列の選択は「解析用の表に反映」で適用され、元ファイルは変更しません。</p>
@@ -171,5 +171,5 @@
     </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261215-source-row"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261215-source-id"></script>
 </body></html>

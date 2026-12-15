@@ -1,6 +1,6 @@
 import {initializeLanguage, translate} from './i18n.mjs';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
-import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable} from './data-import.mjs';
+import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId} from './data-import.mjs';
 const $ = id => document.getElementById(id);
 const localization = initializeLanguage();
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
@@ -45,7 +45,7 @@ function renderImportedColumns() {
   const hasTime=$('file-time-mode').value!=='none';
   $('file-columns').innerHTML=imported.columns.map(c=>{
     const time=hasTime&&c.index===0;
-    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td class="source-first-row" data-user-content>${esc(imported.rows[0]?.[c.index]??'')}</td><td${c.original?' data-user-content':''}>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力">`}</td></tr>`;
+    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td class="source-first-row" data-user-content>${esc(extractTrialId(imported.rows[0]?.[c.index]))}</td><td class="source-second-row" data-user-content>${esc(imported.rows[1]?.[c.index]??'')}</td><td${c.original?' data-user-content':''}>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力">`}</td></tr>`;
   }).join('');
   updateImportedSummary();
 }

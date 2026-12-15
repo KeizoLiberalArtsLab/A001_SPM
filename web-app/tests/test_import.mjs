@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {decodeCSV, parseCSV, readWorksheet, extractAnalysisTable, suggestHeaderRow, describeColumns, prepareColumnTable} from '../dist/data-import.mjs';
+import {decodeCSV, parseCSV, readWorksheet, extractAnalysisTable, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId} from '../dist/data-import.mjs';
 
 const context=vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../dist/vendor/xlsx.full.min.js',import.meta.url),'utf8'),context);
@@ -122,4 +122,11 @@ test('Visual3D TXT: ITEM header, summary exclusion and 101 samples',()=>{
   assert.equal(table.length,102);
   assert.deepEqual(table[1],['0','0','0']);
   assert.deepEqual(table.at(-1),['100','10','-10']);
+});
+
+test('Trial ID: extract C00/D00 numbers without surrounding path text',()=>{
+  assert.equal(extractTrialId(String.raw`D:\Data\20260411_C0001_pose_filt_0.c3d`),'C0001');
+  assert.equal(extractTrialId('/Data/20260411_D0023_pose.c3d'),'D0023');
+  assert.equal(extractTrialId('C0099.c3d'),'C0099');
+  for(const name of ['VASS','Mean','',undefined,'C0123.c3d','XC0001.c3d','C0001abc.c3d'])assert.equal(extractTrialId(name),'');
 });

@@ -14,4 +14,4 @@
 /* Keep full source paths readable in the import preview. */
 #file-preview{table-layout:fixed}#file-preview th,#file-preview td{width:220px;min-width:0;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;vertical-align:top}#file-preview tr>th:first-child{width:46px;min-width:46px}
 
-.column-list td.source-first-row{font-size:.75rem;line-height:1.45;min-width:220px;max-width:350px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}
+.column-list td.source-first-row{min-width:90px;font-size:.875rem;vertical-align:top}.column-list td.source-second-row{font-size:.75rem;line-height:1.45;min-width:150px;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}

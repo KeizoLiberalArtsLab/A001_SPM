@@ -121,3 +121,9 @@ export function prepareColumnTable(rows, header, start, end, columns, mode='sour
   return [['時間',...chosen.map(c=>c.name.trim())],...table.slice(1).map((row,i)=>[
     mode==='source'?row[0]:String(i*100/(count-1)),...chosen.map(c=>row[c.index])])];
 }
+
+// Display only the numbered trial identifier from a source path or filename.
+export function extractTrialId(value) {
+  const filename=String(value??'').split(/[\\/]/).at(-1);
+  return filename.match(/(?:^|[^a-z0-9])([cd]00\d+)(?![a-z0-9])/i)?.[1]??'';
+}

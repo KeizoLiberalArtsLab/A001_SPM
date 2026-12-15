@@ -169,6 +169,8 @@ export const messages = {
     "Source column",
     "Colonna di origine"
   ],
+  "元ファイルの1行目（番号）": ["Source file: first-row ID", "File originale: ID della prima riga"],
+  "元ファイルの2行目": ["Source file: second row", "Seconda riga del file originale"],
   "元ファイルの1行目": ["Source file: first row", "Prima riga del file originale"],
   "元のグループ名": [
     "Original group name",
