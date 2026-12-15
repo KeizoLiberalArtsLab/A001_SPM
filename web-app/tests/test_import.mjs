@@ -104,3 +104,22 @@ test('Simple CSV: first-row header and no time column supported',()=>{
   assert.deepEqual(table[0],['時間','A','A','B','B']);
   assert.deepEqual(table[1],['0','1','2','3','4']);
 });
+
+test('Visual3D TXT: ITEM header, summary exclusion and 101 samples',()=>{
+  const rows=parseCSV([
+    '\tSummary\tSummary\ttrialA.c3d\ttrialB.c3d',
+    '\tAngle\tAngle\tAngle\tAngle',
+    '\tMean\tStd Dev\tLINK_MODEL_BASED\tLINK_MODEL_BASED',
+    '\t\t\tOriginal\tOriginal',
+    'ITEM\t\t\t1\t1',
+    ...Array.from({length:101},(_,i)=>`${i+1}\t0\t0\t${i/10}\t${-i/10}`)
+  ].join('\r\n')).rows;
+  assert.equal(suggestHeaderRow(rows),5);
+  const columns=describeColumns(rows,5,'normalize');
+  assert.deepEqual(columns.filter(c=>c.included).map(c=>c.index),[3,4]);
+  columns[3].name='A';columns[4].name='B';
+  const table=prepareColumnTable(rows,5,6,106,columns,'normalize');
+  assert.equal(table.length,102);
+  assert.deepEqual(table[1],['0','0','0']);
+  assert.deepEqual(table.at(-1),['100','10','-10']);
+});

@@ -49,21 +49,21 @@ export const messages = {
     "Clear table",
     "Svuota la tabella"
   ],
-  "Excel / CSVを読み込む": [
-    "Import Excel / CSV",
-    "Importa Excel / CSV"
+  "Excel / CSV / TXTを読み込む": [
+    "Import Excel / CSV / TXT",
+    "Importa Excel / CSV / TXT"
   ],
-  ".xlsx / .xls / .csv / .tsv（20 MBまで）。ファイルはブラウザ内で読み込みます。": [
-    ".xlsx / .xls / .csv / .tsv (up to 20 MB). Files are read in your browser.",
-    ".xlsx / .xls / .csv / .tsv (fino a 20 MB). I file vengono letti nel browser."
+  ".xlsx / .xls / .csv / .tsv / .txt（20 MBまで）。ファイルはブラウザ内で読み込みます。": [
+    ".xlsx / .xls / .csv / .tsv / .txt (up to 20 MB). Files are read in your browser.",
+    ".xlsx / .xls / .csv / .tsv / .txt (fino a 20 MB). I file vengono letti nel browser."
   ],
   "シート": [
     "Sheet",
     "Foglio"
   ],
-  "CSV文字コード": [
-    "CSV encoding",
-    "Codifica CSV"
+  "テキスト文字コード": [
+    "Text encoding",
+    "Codifica testo"
   ],
   "自動（UTF-8 / Shift_JIS）": [
     "Automatic (UTF-8 / Shift_JIS)",
@@ -521,9 +521,9 @@ export const messages = {
     "Reading file…",
     "Lettura del file…"
   ],
-  "Excel（.xlsx / .xls）またはCSV・TSVを選んでください。": [
-    "Choose an Excel (.xlsx / .xls), CSV or TSV file.",
-    "Scegli un file Excel (.xlsx / .xls), CSV o TSV."
+  "Excel（.xlsx / .xls）またはCSV・TSV・TXTを選んでください。": [
+    "Choose an Excel (.xlsx / .xls), CSV, TSV or TXT file.",
+    "Scegli un file Excel (.xlsx / .xls), CSV, TSV o TXT."
   ],
   "20 MB以下のファイルを選んでください。": [
     "Choose a file no larger than 20 MB.",

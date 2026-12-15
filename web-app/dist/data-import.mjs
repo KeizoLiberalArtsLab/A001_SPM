@@ -94,6 +94,11 @@ export function suggestHeaderRow(rows) {
     const next=rows[index+1]?.filter(v=>String(v).trim()!=='')||[];
     return next.length>=3 && next.filter(v=>Number.isFinite(Number(v))).length/next.length>.8;
   };
+  // Visual3D text exports use numeric component labels after the ITEM cell.
+  if(String(rows[4]?.[0]??'').trim().toUpperCase()==='ITEM'
+    && rows[2]?.some(v=>/^(mean|std dev|link_model_based)$/i.test(String(v).trim()))
+    && rows[5]?.length>=3
+    && rows[5].every(v=>String(v).trim()!=='' && Number.isFinite(Number(v))))return 5;
   if(valid(4))return 5;
   for(let i=0;i<Math.min(20,rows.length-1);i++)if(valid(i))return i+1;
   return 1;

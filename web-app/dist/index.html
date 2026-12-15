@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261209-logo-1">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261215-wrap-paths">
 </head>
 <body>
 <header class="topbar"><div class="brand-controls"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><label class="language-control"><span class="sr-only">言語</span><select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="it" lang="it">Italiano</option></select></label></div><span class="badge">ブラウザ内で解析</span><img class="university-logo" src="assets/hokusho-university.png" alt="北翔大学 HOKUSHO UNIVERSITY" width="2172" height="724"></header>
@@ -12,11 +12,11 @@
   <section class="card input-card" aria-labelledby="input-title">
     <div class="section-head"><div><h2 id="input-title">データ入力</h2><p>先頭行はグループ名。1列が1人・1試行、1行が同じ時点の値です。</p><p>各波形は時間正規化し、101点のデータを入力してください</p></div><div class="actions"><button id="sample">サンプルを試す</button><button id="clear" class="subtle">表をクリア</button></div></div>
     <div class="file-import">
-      <label class="file-label"><span>Excel / CSVを読み込む</span><span class="file-picker"><input id="data-file" class="sr-only" type="file" accept=".xlsx,.xls,.csv,.tsv" aria-label="ファイルを選択"><span class="file-picker-button" aria-hidden="true">ファイルを選択</span><span id="file-empty">選択されていません</span><span id="selected-file-name" data-user-content hidden></span></span></label>
-      <p class="muted">.xlsx / .xls / .csv / .tsv（20 MBまで）。ファイルはブラウザ内で読み込みます。</p>
+      <label class="file-label"><span>Excel / CSV / TXTを読み込む</span><span class="file-picker"><input id="data-file" class="sr-only" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" aria-label="ファイルを選択"><span class="file-picker-button" aria-hidden="true">ファイルを選択</span><span id="file-empty">選択されていません</span><span id="selected-file-name" data-user-content hidden></span></span></label>
+      <p class="muted">.xlsx / .xls / .csv / .tsv / .txt（20 MBまで）。ファイルはブラウザ内で読み込みます。</p>
       <p id="file-status" role="status" aria-live="polite"></p><p id="file-error" role="alert" hidden></p>
       <div id="file-panel" hidden>
-        <div class="import-controls"><label id="sheet-field">シート<select id="file-sheet"></select></label><label id="encoding-field" hidden>CSV文字コード<select id="file-encoding"><option value="auto">自動（UTF-8 / Shift_JIS）</option><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option><option value="utf-16le">UTF-16 LE</option></select></label><label id="delimiter-field" hidden>区切り文字<select id="file-delimiter"><option value="auto">自動</option><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option></select></label></div>
+        <div class="import-controls"><label id="sheet-field">シート<select id="file-sheet"></select></label><label id="encoding-field" hidden>テキスト文字コード<select id="file-encoding"><option value="auto">自動（UTF-8 / Shift_JIS）</option><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option><option value="utf-16le">UTF-16 LE</option></select></label><label id="delimiter-field" hidden>区切り文字<select id="file-delimiter"><option value="auto">自動</option><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option></select></label></div>
         <div class="preview-head"><h3>ファイル内容のプレビュー</h3><span id="preview-shape" class="muted"></span></div>
         <p class="muted">プレビューを確認し、「解析用の表に反映」を押してください。反映するまでは、下の入力表と解析対象は切り替わりません。</p>
         <div class="raw-preview"><table id="file-preview" aria-label="読み込んだファイルの内容"></table></div>
@@ -171,5 +171,5 @@
     </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261207-spm-versions"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261215-txt-wrap"></script>
 </body></html>

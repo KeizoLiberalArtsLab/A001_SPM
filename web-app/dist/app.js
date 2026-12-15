@@ -18,6 +18,7 @@ function fileError(message) {$('file-error').textContent=message;$('file-error')
 function previewFile() {
   if(!imported?.rows)return;
   const rows=imported.rows, width=rows[0].length, start=previewPage*50, end=Math.min(start+50,rows.length);
+  $('file-preview').style.width=`${46+width*220}px`;
   $('file-preview').innerHTML='<thead><tr><th>行</th>'+rows[0].map((_,c)=>`<th>${colName(c)}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(start,end).map((r,i)=>`<tr><th>${start+i+1}</th>${r.map(v=>`<td title="${esc(v)}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
   $('preview-shape').textContent=`${rows.length}行 × ${width}列`;
   $('preview-page').textContent=`${start+1}〜${end}行 / 全${rows.length}行`;
@@ -27,7 +28,7 @@ function setImportedRows(parsed) {
   imported.rows=parsed.rows;previewPage=0;
   const header=suggestHeaderRow(parsed.rows);
   $('header-row').value=String(header);$('data-start').value=String(header+1);$('data-end').value=String(parsed.rows.length);
-  const visual3d=header===5 && parsed.rows[4]?.[0]?.trim()==='' && parsed.rows[2]?.some(v=>/^(mean|std dev)$/i.test(v));
+  const visual3d=header===5 && /^(?:ITEM)?$/i.test(parsed.rows[4]?.[0]?.trim()||'') && parsed.rows[2]?.some(v=>/^(mean|std dev)$/i.test(v));
   $('file-time-mode').value=visual3d?'normalize':'source';
   ['header-row','data-start','data-end'].forEach(id=>$(id).max=String(parsed.rows.length));
   $('formula-note').hidden=!parsed.formulas;$('apply-file').disabled=false;$('applied-file').textContent='';
@@ -97,10 +98,10 @@ $('data-file').addEventListener('change',async e=>{
   const sequence=++fileSequence;
   $('file-panel').hidden=true;$('file-error').hidden=true;$('file-status').textContent='ファイルを読み込んでいます…';imported=undefined;
   try {
-    if(!/\.(xlsx|xls|csv|tsv)$/i.test(file.name))throw new Error('Excel（.xlsx / .xls）またはCSV・TSVを選んでください。');
+    if(!/\.(xlsx|xls|csv|tsv|txt)$/i.test(file.name))throw new Error('Excel（.xlsx / .xls）またはCSV・TSV・TXTを選んでください。');
     if(file.size>FILE_LIMIT)throw new Error('20 MB以下のファイルを選んでください。');
     const buffer=await file.arrayBuffer();if(sequence!==fileSequence)return;
-    const csv=/\.(csv|tsv)$/i.test(file.name);
+    const csv=/\.(csv|tsv|txt)$/i.test(file.name);
     if(csv){imported={name:file.name,buffer,csv:true};$('file-encoding').value='auto';$('file-delimiter').value=/\.tsv$/i.test(file.name)?'tab':'auto';}
     else {
       if(!globalThis.XLSX)throw new Error('Excel読み込み機能を起動できませんでした。ページを再読み込みしてください。');

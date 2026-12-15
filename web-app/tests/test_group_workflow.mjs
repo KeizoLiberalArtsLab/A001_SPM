@@ -7,7 +7,7 @@ import {translate} from '../dist/i18n.mjs';
 const elements=new Map();
 function el(id) {
   if(!elements.has(id))elements.set(id,{
-    value:'',checked:false,hidden:false,events:{},
+    value:'',checked:false,hidden:false,events:{},style:{},
     addEventListener(t,fn){this.events[t]=fn;},scrollIntoView(){},querySelector(){return null;},
     querySelectorAll(s){return id==='group-controls'&&s==='select'?this.selects||[]:[];},
     set innerHTML(s){
