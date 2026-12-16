@@ -1,4 +1,4 @@
-import {messages} from './translations.mjs';
+import {messages} from './translations.mjs?v=20261216-localized-time';
 
 export const languages = ['ja', 'en', 'it'];
 let language = 'ja';

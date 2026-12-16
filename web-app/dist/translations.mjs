@@ -1,5 +1,6 @@
 // Japanese source text maps to English and Italian UI translations.
 export const messages = {
+  "時間": ["Time", "Tempo"],
   "JSONの形式を確認してください。": ["Check the JSON format.", "Controlla il formato JSON."],
   "JSONのgraphdataには1〜200列の波形が必要です。": ["JSON graphdata must contain 1–200 waveform columns.", "graphdata JSON deve contenere 1–200 colonne di curve."],
   "JSONの波形は3〜2001時点にしてください。": ["JSON waveforms must contain 3–2001 time points.", "Le curve JSON devono contenere 3–2001 istanti."],

@@ -1,4 +1,4 @@
-import {initializeLanguage, translate} from './i18n.mjs';
+import {initializeLanguage, translate} from './i18n.mjs?v=20261216-localized-time';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
@@ -141,6 +141,8 @@ $('apply-file').onclick=()=>{
       $('ylabel').value=labels.join(' / ');
     }else if(!imported.csv)$('plot-title').value=$('file-sheet').value;
     const width=table[0].length;cells=Array.from({length:Math.max(8,table.length)},(_,r)=>Array.from({length:Math.max(7,width)},(_,c)=>table[r]?.[c]??''));
+    cells[0][0]=translate('時間');
+    sampleHeader={row:cells[0],sources:cells[0].map((_,index)=>index===0?'時間':null),outputs:[...cells[0]]};
     renderGrid();$('applied-file').textContent=`${imported.name} の選択範囲を反映しました。`;
     $('status').textContent='読み込んだデータを下の表で確認し、解析設定を選んでください。';
     $('grid-wrap').scrollIntoView({behavior:'smooth',block:'center'});
