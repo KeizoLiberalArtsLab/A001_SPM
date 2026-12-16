@@ -12,6 +12,10 @@
 .university-logo{display:block;width:clamp(110px,18vw,160px);max-width:100%;height:auto;flex-shrink:0}.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.topbar .brand-controls{min-width:0}.topbar .university-logo{grid-column:3;grid-row:1}@media(max-width:850px){.topbar{grid-template-columns:minmax(0,1fr) auto}.topbar .university-logo{grid-column:2}.topbar>.badge{grid-column:1/-1;grid-row:2}.brand-controls .brand{flex-wrap:wrap}}
 
 /* Keep full source paths readable in the import preview. */
-#file-preview{table-layout:fixed}#file-preview th,#file-preview td{width:220px;min-width:0;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;vertical-align:top}#file-preview tr>th:first-child{width:46px;min-width:46px}
+#file-preview{table-layout:fixed}#file-preview th,#file-preview td{width:calc(220px * 2 / 3);min-width:0;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;vertical-align:top}#file-preview tr>th:first-child{width:46px;min-width:46px}
 
 .column-list td.source-first-row{min-width:90px;font-size:.875rem;vertical-align:top}.column-list td.source-second-row{font-size:.75rem;line-height:1.45;min-width:150px;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}
+
+#file-preview .source-path-row td{font-size:.7rem;line-height:1.4}
+
+#file-preview .group-header-row>td,#file-preview .group-header-row>th:first-child{background:#fff0a8;color:#513b00;font-weight:700;border-top:2px solid #d69a00;border-bottom:2px solid #d69a00}
