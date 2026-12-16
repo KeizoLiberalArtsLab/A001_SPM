@@ -19,3 +19,5 @@
 #file-preview .source-path-row td{font-size:.7rem;line-height:1.4}
 
 #file-preview .group-header-row>td,#file-preview .group-header-row>th:first-child{background:#fff0a8;color:#513b00;font-weight:700;border-top:2px solid #d69a00;border-bottom:2px solid #d69a00}
+
+.import-controls .group-header-field{color:#513b00}.group-header-field::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.45em;background:#fff0a8;border:2px solid #d69a00;border-radius:2px;vertical-align:-.05em}.import-controls .group-header-field input{background:#fff0a8;color:#513b00;border:2px solid #d69a00;font-weight:700}

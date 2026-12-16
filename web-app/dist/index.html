@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261216-preview-highlight">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261216-header-field">
 </head>
 <body>
 <header class="topbar"><div class="brand-controls"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><label class="language-control"><span class="sr-only">言語</span><select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="it" lang="it">Italiano</option></select></label></div><span class="badge">ブラウザ内で解析</span><img class="university-logo" src="assets/hokusho-university.png" alt="北翔大学 HOKUSHO UNIVERSITY" width="2172" height="724"></header>
@@ -21,7 +21,7 @@
         <p class="muted">プレビューを確認し、「解析用の表に反映」を押してください。反映するまでは、下の入力表と解析対象は切り替わりません。</p>
         <div class="raw-preview"><table id="file-preview" aria-label="読み込んだファイルの内容"></table></div>
         <div class="preview-pager"><button id="preview-prev" class="small">前の50行</button><span id="preview-page" class="muted"></span><button id="preview-next" class="small">次の50行</button></div>
-        <div class="import-controls"><label>グループ名の行<input id="header-row" type="number" min="1" value="1"></label><label>データ開始行<input id="data-start" type="number" min="2" value="2"></label><label>データ終了行<input id="data-end" type="number" min="2"></label></div>
+        <div class="import-controls"><label class="group-header-field">グループ名の行<input id="header-row" type="number" min="1" value="1"></label><label>データ開始行<input id="data-start" type="number" min="2" value="2"></label><label>データ終了行<input id="data-end" type="number" min="2"></label></div>
         <p id="layout-note" class="muted"></p>
         <div class="import-controls"><label>横軸の扱い<select id="file-time-mode"><option value="source">A列の値を時間として使用</option><option value="normalize">A列は行番号として扱い、0〜100%に設定</option><option value="none">時間列なし（波形のみ）。横軸は0〜100%</option></select></label></div>
         <section class="column-config" aria-labelledby="column-title"><h3 id="column-title">グループ名・解析する列を確認</h3>
