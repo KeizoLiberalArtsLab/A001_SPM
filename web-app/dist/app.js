@@ -19,7 +19,7 @@ function previewFile() {
   if(!imported?.rows)return;
   const rows=imported.rows, width=rows[0].length, start=previewPage*50, end=Math.min(start+50,rows.length);
   $('file-preview').style.width=`${46+width*(220*2/3)}px`;
-  $('file-preview').innerHTML='<thead><tr><th>行</th>'+rows[0].map((_,c)=>`<th>${colName(c)}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(start,end).map((r,i)=>`<tr class="${start+i===0||start+i===2?'source-path-row ':''}${start+i+1===Number($('header-row').value)?'group-header-row':''}"><th>${start+i+1}</th>${r.map(v=>`<td title="${esc(v)}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('file-preview').innerHTML='<thead><tr><th>行</th>'+rows[0].map((_,c)=>`<th>${colName(c)}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(start,end).map((r,i)=>`<tr class="${start+i===0||start+i===2?'source-path-row ':''}${start+i+1===Number($('header-row').value)?'group-header-row':start+i+1>=Number($('data-start').value)&&start+i+1<=Number($('data-end').value)?'data-range-row':''}"><th>${start+i+1}</th>${r.map(v=>`<td title="${esc(v)}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
   $('preview-shape').textContent=`${rows.length}行 × ${width}列`;
   $('preview-page').textContent=`${start+1}〜${end}行 / 全${rows.length}行`;
   $('preview-prev').disabled=previewPage===0;$('preview-next').disabled=end>=rows.length;
@@ -126,6 +126,7 @@ $('header-row').addEventListener('change',()=>{
   $('data-start').value=String(Number($('header-row').value)+1);
   if(imported?.rows){$('file-error').hidden=true;resetImportedColumns();previewFile();}
 });
+['data-start','data-end'].forEach(id=>$(id).addEventListener('input',()=>previewFile()));
 $('apply-file').onclick=()=>{
   if(!imported?.rows)return;
   try{
