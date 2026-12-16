@@ -124,7 +124,6 @@ $('data-file').addEventListener('change',async e=>{
 $('preview-prev').onclick=()=>{if(previewPage>0){previewPage--;previewFile();}};
 $('preview-next').onclick=()=>{if(imported?.rows&&(previewPage+1)*50<imported.rows.length){previewPage++;previewFile();}};
 $('header-row').addEventListener('change',()=>{
-  $('data-start').value=String(Number($('header-row').value)+1);
   if(imported?.rows){$('file-error').hidden=true;resetImportedColumns();previewFile();}
 });
 ['data-start','data-end'].forEach(id=>$(id).addEventListener('input',()=>previewFile()));

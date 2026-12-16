@@ -140,3 +140,14 @@ setLanguage('en');vm.runInContext('localizeSampleHeader()',ctx);
 assert.equal(vm.runInContext('cells[0][0]',ctx),'Custom time');
 setLanguage('ja');
 console.log('Imported A1 localization passed: Time, Tempo, 時間; user headers preserved.');
+
+const originalStart=el('data-start').value,originalEnd=el('data-end').value;
+el('header-row').value='4';el('header-row').events.change();
+assert.equal(el('data-start').value,originalStart);
+assert.equal(el('data-end').value,originalEnd);
+assert(el('file-preview').innerHTML.includes('<tr class="group-header-row"><th>4</th>'));
+assert(el('file-preview').innerHTML.includes(`<tr class="data-range-row"><th>${originalStart}</th>`));
+el('header-row').value='5';el('header-row').events.change();
+assert.equal(el('data-start').value,originalStart);
+assert.equal(el('data-end').value,originalEnd);
+console.log('Independent row settings passed: changing header row preserves data start/end and updates highlight.');
