@@ -25,3 +25,5 @@
 .column-list .source-group-name{background:#fff0a8;color:#513b00;font-weight:700;border-left:2px solid #d69a00;border-right:2px solid #d69a00}.column-list th.source-group-name{border-top:2px solid #d69a00;border-bottom:2px solid #d69a00}
 
 #file-preview .data-range-row>td,#file-preview .data-range-row>th:first-child{background:#edf8ef}.import-controls .data-range-field input{background:#edf8ef;border-color:#bdd9c4}.data-range-field::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.45em;background:#edf8ef;border:1px solid #bdd9c4;border-radius:2px;vertical-align:-.05em}
+
+#file-preview .data-range-row:nth-child(odd)>td,#file-preview .data-range-row:nth-child(odd)>th:first-child{background:#f7fcf8}
