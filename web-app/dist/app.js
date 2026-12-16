@@ -7,6 +7,7 @@ const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cells = [], groups = [], selected = [], engine, result, snapshot, busy = false;
 let changeTimer;
+let sampleHeader;
 let plotSettings = {};
 let plotCounter = 0;
 let monochrome = false;
@@ -146,9 +147,26 @@ $('apply-file').onclick=()=>{
   }catch(error){fileError(error.message||String(error));}
 };
 
+function makeSampleHeader(sources) {
+  const row=sources.map(value=>translate(value));
+  sampleHeader={row,sources,outputs:[...row]};
+  return row;
+}
+function localizeSampleHeader() {
+  if(!sampleHeader || cells[0]!==sampleHeader.row)return;
+  const renamed=new Map();
+  sampleHeader.sources.forEach((source,index)=>{
+    if(source===null || cells[0][index]!==sampleHeader.outputs[index])return;
+    const value=translate(source);
+    renamed.set(sampleHeader.outputs[index],value);
+    cells[0][index]=value;sampleHeader.outputs[index]=value;
+  });
+  selected=selected.map(value=>renamed.get(value)??value);
+  renderGrid();
+}
 function initialCells() {
   const a = Array.from({length:102}, () => Array(7).fill(''));
-  a[0] = ['時間 (%)','A群','A群','A群','B群','B群','B群'].map(v=>translate(v));
+  a[0] = makeSampleHeader(['時間 (%)','A群','A群','A群','B群','B群','B群']);
   for (let i=1; i<a.length; i++) a[i][0] = String(i-1);
   return a;
 }
@@ -220,7 +238,7 @@ function sample() {
   let seed=415;
   const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
   const params=Array.from({length:24},()=>Array.from({length:6},()=>rand()*2-1));
-  cells=[['時間 (%)',...Array(8).fill('A群'),...Array(8).fill('B群'),...Array(8).fill('C群')].map(v=>translate(v))];
+  cells=[makeSampleHeader(['時間 (%)',...Array(8).fill('A群'),...Array(8).fill('B群'),...Array(8).fill('C群')])];
   for(let x=0;x<=100;x++) cells.push([String(x),...params.map((p,j)=>{
     const base=30+12*Math.sin(x/100*Math.PI*1.5);
     const bump=Math.exp(-(((x-55)/17)**2))*Math.floor(j/8)*5;
@@ -242,6 +260,7 @@ function testChanged() {
 }
 $('grid').addEventListener('input', e=> {
   if(!e.target.matches('input'))return;
+  if(+e.target.dataset.r===0 && cells[0]===sampleHeader?.row)sampleHeader.sources[+e.target.dataset.c]=null;
   cells[+e.target.dataset.r][+e.target.dataset.c]=e.target.value;invalidate();clearTimeout(changeTimer);changeTimer=setTimeout(refreshGroups,250);
 });
 $('grid').addEventListener('paste', e=> {
@@ -412,6 +431,6 @@ async function savePNG(id) {
   const url=URL.createObjectURL(new Blob([serialized],{type:'image/svg+xml'}));
   try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=2460;canvas.height=Number(svg.viewBox.baseVal.height)*3;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)download(id+'.png',blob);},'image/png');}catch{showError('PNGを保存できませんでした。SVG形式で保存してください。');}finally{URL.revokeObjectURL(url);}
 }
-document.addEventListener('languagechange',()=>{if(result)renderResults();});
+document.addEventListener('languagechange',()=>{localizeSampleHeader();if(result)renderResults();});
 cells=initialCells();renderGrid();testChanged();
 localization.refresh();

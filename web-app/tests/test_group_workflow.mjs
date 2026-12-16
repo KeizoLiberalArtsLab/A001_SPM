@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import * as importer from '../dist/data-import.mjs';
-import {translate} from '../dist/i18n.mjs';
+import {translate, setLanguage} from '../dist/i18n.mjs';
 const elements=new Map();
 function el(id) {
   if(!elements.has(id))elements.set(id,{
@@ -105,3 +105,22 @@ assert.equal(vm.runInContext('trimMatrix().length',ctx),4);
 assert.equal(vm.runInContext('trimMatrix()[0].length',ctx),3);
 el('clear').onclick();assertCleared();
 console.log('JSON workflow passed: preview, summary exclusion, source metadata, apply labels and clear.');
+
+setLanguage('ja');el('sample').onclick();
+const sampleValue=vm.runInContext('cells[1][1]',ctx);
+assert.equal(vm.runInContext('cells[0][1]',ctx),'A群');
+for(const [lang,time,group] of [['en','Time (%)','Group A'],['it','Tempo (%)','Gruppo A'],['ja','時間 (%)','A群']]) {
+  setLanguage(lang);vm.runInContext('localizeSampleHeader()',ctx);
+  assert.equal(vm.runInContext('cells[0][0]',ctx),time);
+  assert.equal(vm.runInContext('cells[0][1]',ctx),group);
+  assert.equal(vm.runInContext('cells[1][1]',ctx),sampleValue);
+}
+vm.runInContext("cells[0][1]='My group'",ctx);
+setLanguage('en');vm.runInContext('localizeSampleHeader()',ctx);
+assert.equal(vm.runInContext('cells[0][1]',ctx),'My group');
+vm.runInContext("applyPaste('時間\\tA群\\tB群\\n0\\t1\\t2\\n1\\t2\\t3',0,0,true)",ctx);
+const pasted=vm.runInContext('JSON.stringify(cells)',ctx);
+setLanguage('it');vm.runInContext('localizeSampleHeader()',ctx);
+assert.equal(vm.runInContext('JSON.stringify(cells)',ctx),pasted);
+setLanguage('ja');
+console.log('Sample language switching passed: Japanese, English, Italian, numeric preservation and custom/imported header protection.');
