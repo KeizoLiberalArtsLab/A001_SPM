@@ -130,3 +130,12 @@ test('Trial ID: extract C00/D00 numbers without surrounding path text',()=>{
   assert.equal(extractTrialId('C0099.c3d'),'C0099');
   for(const name of ['VASS','Mean','',undefined,'C0123.c3d','XC0001.c3d','C0001abc.c3d'])assert.equal(extractTrialId(name),'');
 });
+
+test('Visual3D JSON: preserve data and metadata; reject inconsistent or missing values',async()=>{
+  const {parseVisual3DJSON}=await import('../dist/data-import.mjs');
+  const source={title:'Trunk',graphdata:[{filename:'C0001.c3d',type:'LINK_MODEL_BASED',name:'Angle',Y_axis_label:'Angle (deg)',frames:3,data:[0,1.5,-2]}]};
+  const parsed=parseVisual3DJSON(JSON.stringify(source));
+  assert.equal(parsed.header,5);assert.equal(parsed.title,'Trunk');assert.equal(parsed.yLabels[1],'Angle (deg)');
+  assert.deepEqual(parsed.rows.slice(5),[['1','0'],['2','1.5'],['3','-2']]);
+  for(const value of ['{','{}','{"graphdata":[]}',JSON.stringify({...source,graphdata:[{...source.graphdata[0],frames:4}]}),JSON.stringify({...source,graphdata:[{...source.graphdata[0],data:[0,null,2]}]})])assert.throws(()=>parseVisual3DJSON(value));
+});

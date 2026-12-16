@@ -85,3 +85,23 @@ for(const apply of [false,true]) {
   el('clear').onclick();finish(csv);await pending;assertCleared();
 }
 console.log('Clear workflow passed: Excel, CSV preview/applied data, reload and pending read cancellation.');
+
+// JSON metadata is applied together with the selected data, after preview.
+const jsonSource={title:'Trunk (side bent)',graphdata:[
+  {type:'Mean',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',data:[1,2,3]},
+  {filename:'C0001.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:3,data:[1,2,3]},
+  {filename:'D0023.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:3,data:[2,3,4]}]};
+const jsonBuffer=new TextEncoder().encode(JSON.stringify(jsonSource)).buffer;
+el('plot-title').value='Before';el('ylabel').value='Before';
+await el('data-file').events.change({target:{files:[{name:'example.json',size:jsonBuffer.byteLength,arrayBuffer:async()=>jsonBuffer}],value:''}});
+assert.equal(el('file-error').hidden,true,el('file-error').textContent);
+assert.equal(el('sheet-field').hidden,true);assert.equal(el('encoding-field').hidden,true);
+assert.equal(el('plot-title').value,'Before');assert.equal(el('ylabel').value,'Before');
+assert.equal(vm.runInContext('imported.columns.filter(c=>c.included).length',ctx),2);
+assert(el('file-columns').innerHTML.includes('D0023'));
+el('apply-file').onclick();
+assert.equal(el('plot-title').value,jsonSource.title);assert.equal(el('ylabel').value,'Angle (deg)');
+assert.equal(vm.runInContext('trimMatrix().length',ctx),4);
+assert.equal(vm.runInContext('trimMatrix()[0].length',ctx),3);
+el('clear').onclick();assertCleared();
+console.log('JSON workflow passed: preview, summary exclusion, source metadata, apply labels and clear.');

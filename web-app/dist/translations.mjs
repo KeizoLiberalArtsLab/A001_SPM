@@ -1,5 +1,10 @@
 // Japanese source text maps to English and Italian UI translations.
 export const messages = {
+  "JSONの形式を確認してください。": ["Check the JSON format.", "Controlla il formato JSON."],
+  "JSONのgraphdataには1〜200列の波形が必要です。": ["JSON graphdata must contain 1–200 waveform columns.", "graphdata JSON deve contenere 1–200 colonne di curve."],
+  "JSONの波形は3〜2001時点にしてください。": ["JSON waveforms must contain 3–2001 time points.", "Le curve JSON devono contenere 3–2001 istanti."],
+  "JSONの各波形の時点数・数値・framesを確認してください。": ["Check each JSON waveform's length, numeric values and frames.", "Controlla lunghezza, valori numerici e frames di ogni curva JSON."],
+  "JSONの見出し情報は文字列で指定してください。": ["JSON metadata must be text.", "I metadati JSON devono essere testo."],
   "spm1d バージョン": ["spm1d version", "Versione di spm1d"],
   "0.5.1（最新版）": ["0.5.1 (latest)", "0.5.1 (più recente)"],
   "0.4.54（従来版）": ["0.4.54 (legacy)", "0.4.54 (precedente)"],
@@ -49,13 +54,13 @@ export const messages = {
     "Clear table",
     "Svuota la tabella"
   ],
-  "Excel / CSV / TXTを読み込む": [
-    "Import Excel / CSV / TXT",
-    "Importa Excel / CSV / TXT"
+  "Excel / CSV / TXT / JSONを読み込む": [
+    "Import Excel / CSV / TXT / JSON",
+    "Importa Excel / CSV / TXT / JSON"
   ],
-  ".xlsx / .xls / .csv / .tsv / .txt（20 MBまで）。ファイルはブラウザ内で読み込みます。": [
-    ".xlsx / .xls / .csv / .tsv / .txt (up to 20 MB). Files are read in your browser.",
-    ".xlsx / .xls / .csv / .tsv / .txt (fino a 20 MB). I file vengono letti nel browser."
+  ".xlsx / .xls / .csv / .tsv / .txt / .json（20 MBまで）。ファイルはブラウザ内で読み込みます。": [
+    ".xlsx / .xls / .csv / .tsv / .txt / .json (up to 20 MB). Files are read in your browser.",
+    ".xlsx / .xls / .csv / .tsv / .txt / .json (fino a 20 MB). I file vengono letti nel browser."
   ],
   "シート": [
     "Sheet",
@@ -524,9 +529,9 @@ export const messages = {
     "Reading file…",
     "Lettura del file…"
   ],
-  "Excel（.xlsx / .xls）またはCSV・TSV・TXTを選んでください。": [
-    "Choose an Excel (.xlsx / .xls), CSV, TSV or TXT file.",
-    "Scegli un file Excel (.xlsx / .xls), CSV, TSV o TXT."
+  "Excel（.xlsx / .xls）またはCSV・TSV・TXT・JSONを選んでください。": [
+    "Choose an Excel (.xlsx / .xls), CSV, TSV, TXT or JSON file.",
+    "Scegli un file Excel (.xlsx / .xls), CSV, TSV, TXT o JSON."
   ],
   "20 MB以下のファイルを選んでください。": [
     "Choose a file no larger than 20 MB.",

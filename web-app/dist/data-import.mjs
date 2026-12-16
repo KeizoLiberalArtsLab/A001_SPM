@@ -127,3 +127,34 @@ export function extractTrialId(value) {
   const filename=String(value??'').split(/[\\/]/).at(-1);
   return filename.match(/(?:^|[^a-z0-9])([cd]00\d+)(?![a-z0-9])/i)?.[1]??'';
 }
+
+export function parseVisual3DJSON(text) {
+  let source;
+  try { source=JSON.parse(text.replace(/^\uFEFF/,'')); }
+  catch { throw new Error('JSONの形式を確認してください。'); }
+  const signals=source?.graphdata;
+  if(!Array.isArray(signals)||!signals.length||signals.length>=PREVIEW_COLS)
+    throw new Error('JSONのgraphdataには1〜200列の波形が必要です。');
+  const points=signals[0]?.data?.length;
+  if(!Number.isInteger(points)||points<3||points>2001)
+    throw new Error('JSONの波形は3〜2001時点にしてください。');
+  for(const signal of signals) {
+    if(!signal||!Array.isArray(signal.data)||signal.data.length!==points
+      ||signal.data.some(v=>typeof v!=='number'||!Number.isFinite(v))
+      ||(signal.frames!==undefined&&signal.frames!==points))
+      throw new Error('JSONの各波形の時点数・数値・framesを確認してください。');
+    for(const key of ['filename','name','type','folder','Y_axis_label'])
+      if(signal[key]!==undefined&&typeof signal[key]!=='string')throw new Error('JSONの見出し情報は文字列で指定してください。');
+  }
+  if(source.title!==undefined&&typeof source.title!=='string')throw new Error('JSONの見出し情報は文字列で指定してください。');
+  const rows=[
+    ['',...signals.map(s=>s.filename??'')],
+    ['',...signals.map(s=>s.name??'')],
+    ['',...signals.map(s=>s.type??'')],
+    ['',...signals.map(s=>s.folder??'')],
+    ['ITEM',...signals.map(s=>/^(mean|std dev)$/i.test(s.type?.trim()??'')?'':'1')],
+    ...Array.from({length:points},(_,i)=>[String(i+1),...signals.map(s=>String(s.data[i]))])
+  ];
+  return {rows:trimTable(rows),header:5,timeMode:'normalize',title:source.title??'',
+    yLabels:['',...signals.map(s=>s.Y_axis_label??'')]};
+}

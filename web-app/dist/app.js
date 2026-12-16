@@ -1,6 +1,6 @@
 import {initializeLanguage, translate} from './i18n.mjs';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
-import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId} from './data-import.mjs';
+import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs';
 const $ = id => document.getElementById(id);
 const localization = initializeLanguage();
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
@@ -26,10 +26,10 @@ function previewFile() {
 }
 function setImportedRows(parsed) {
   imported.rows=parsed.rows;previewPage=0;
-  const header=suggestHeaderRow(parsed.rows);
+  const header=parsed.header??suggestHeaderRow(parsed.rows);
   $('header-row').value=String(header);$('data-start').value=String(header+1);$('data-end').value=String(parsed.rows.length);
   const visual3d=header===5 && /^(?:ITEM)?$/i.test(parsed.rows[4]?.[0]?.trim()||'') && parsed.rows[2]?.some(v=>/^(mean|std dev)$/i.test(v));
-  $('file-time-mode').value=visual3d?'normalize':'source';
+  $('file-time-mode').value=parsed.timeMode??(visual3d?'normalize':'source');
   ['header-row','data-start','data-end'].forEach(id=>$(id).max=String(parsed.rows.length));
   $('formula-note').hidden=!parsed.formulas;$('apply-file').disabled=false;$('applied-file').textContent='';
   resetImportedColumns();previewFile();
@@ -85,7 +85,8 @@ function reparseFile() {
   imported.rows=undefined;$('file-preview').innerHTML='';$('preview-shape').textContent='';$('preview-page').textContent='';
   $('preview-prev').disabled=true;$('preview-next').disabled=true;
   try {
-    if(imported.csv){
+    if(imported.json){setImportedRows(imported.parsed);$('file-status').textContent=`${imported.name} · JSON`;}
+    else if(imported.csv){
       const decoded=decodeCSV(imported.buffer,$('file-encoding').value);
       const parsed=parseCSV(decoded.text,$('file-delimiter').value);setImportedRows(parsed);
       $('file-status').textContent=`${imported.name} · ${decoded.encoding} · ${parsed.delimiter==='\t'?'タブ':parsed.delimiter===';'?'セミコロン':'カンマ'}区切り`;
@@ -98,11 +99,13 @@ $('data-file').addEventListener('change',async e=>{
   const sequence=++fileSequence;
   $('file-panel').hidden=true;$('file-error').hidden=true;$('file-status').textContent='ファイルを読み込んでいます…';imported=undefined;
   try {
-    if(!/\.(xlsx|xls|csv|tsv|txt)$/i.test(file.name))throw new Error('Excel（.xlsx / .xls）またはCSV・TSV・TXTを選んでください。');
+    if(!/\.(xlsx|xls|csv|tsv|txt|json)$/i.test(file.name))throw new Error('Excel（.xlsx / .xls）またはCSV・TSV・TXT・JSONを選んでください。');
     if(file.size>FILE_LIMIT)throw new Error('20 MB以下のファイルを選んでください。');
     const buffer=await file.arrayBuffer();if(sequence!==fileSequence)return;
     const csv=/\.(csv|tsv|txt)$/i.test(file.name);
-    if(csv){imported={name:file.name,buffer,csv:true};$('file-encoding').value='auto';$('file-delimiter').value=/\.tsv$/i.test(file.name)?'tab':'auto';}
+    const json=/\.json$/i.test(file.name);
+    if(json){imported={name:file.name,json:true,parsed:parseVisual3DJSON(decodeCSV(buffer).text)};}
+    else if(csv){imported={name:file.name,buffer,csv:true};$('file-encoding').value='auto';$('file-delimiter').value=/\.tsv$/i.test(file.name)?'tab':'auto';}
     else {
       if(!globalThis.XLSX)throw new Error('Excel読み込み機能を起動できませんでした。ページを再読み込みしてください。');
       const bytes=new Uint8Array(buffer);
@@ -112,7 +115,7 @@ $('data-file').addEventListener('change',async e=>{
       imported={name:file.name,book,csv:false};
       $('file-sheet').innerHTML=book.SheetNames.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
     }
-    $('sheet-field').hidden=csv;$('encoding-field').hidden=!csv;$('delimiter-field').hidden=!csv;$('file-panel').hidden=false;reparseFile();
+    $('sheet-field').hidden=csv||json;$('encoding-field').hidden=!csv;$('delimiter-field').hidden=!csv;$('file-panel').hidden=false;reparseFile();
   }catch(error){if(sequence===fileSequence){$('file-status').textContent='';fileError(error.message||String(error));}}
   finally {if(sequence===fileSequence)e.target.value='';}
 });
@@ -130,7 +133,11 @@ $('apply-file').onclick=()=>{
     invalidate();clearTimeout(changeTimer);$('error').hidden=true;$('file-error').hidden=true;selected=[];
     $('has-time').checked=true;
     $('xlabel').value='time (%)';
-    if(!imported.csv)$('plot-title').value=$('file-sheet').value;
+    if(imported.json){
+      $('plot-title').value=imported.parsed.title;
+      const labels=[...new Set(imported.columns.filter(c=>c.included&&c.index!==0).map(c=>imported.parsed.yLabels[c.index]).filter(Boolean))];
+      $('ylabel').value=labels.join(' / ');
+    }else if(!imported.csv)$('plot-title').value=$('file-sheet').value;
     const width=table[0].length;cells=Array.from({length:Math.max(8,table.length)},(_,r)=>Array.from({length:Math.max(7,width)},(_,c)=>table[r]?.[c]??''));
     renderGrid();$('applied-file').textContent=`${imported.name} の選択範囲を反映しました。`;
     $('status').textContent='読み込んだデータを下の表で確認し、解析設定を選んでください。';
