@@ -1,6 +1,6 @@
 import {initializeLanguage, translate} from './i18n.mjs';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
-import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs';
+import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
 const localization = initializeLanguage();
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
