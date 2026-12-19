@@ -1,4 +1,4 @@
-import {initializeLanguage, translate} from './i18n.mjs?v=20261219-guides';
+import {initializeLanguage, translate} from './i18n.mjs?v=20261219-result-groups';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
@@ -190,6 +190,27 @@ function localizeSampleHeader() {
   selected=selected.map(value=>renamed.get(value)??value);
   renderGrid();
 }
+function sampleGroupSources(matrix, names) {
+  if(!sampleHeader || cells[0]!==sampleHeader.row)return {};
+  const sources=Object.create(null);
+  for(const name of names){
+    const indices=matrix[0].map((v,i)=>v===name?i:-1).filter(i=>i>=Number($('has-time').checked));
+    const source=sampleHeader.sources[indices[0]];
+    if(source && indices.every(i=>sampleHeader.sources[i]===source && cells[0][i]===sampleHeader.outputs[i]))sources[name]=source;
+  }
+  return sources;
+}
+function resultGroupName(name) {
+  const sources=snapshot?.groupNameSources;
+  const source=sources && Object.hasOwn(sources,name)?sources[name]:null;
+  return source?translate(source):name;
+}
+function resultComparisonLabel(test) {
+  for(const a of result.groups)for(const b of result.groups){
+    if(a!==b && test.label===`${a.name} / ${b.name}`)return `${resultGroupName(a.name)} / ${resultGroupName(b.name)}`;
+  }
+  return test.label;
+}
 function initialCells() {
   const a = Array.from({length:102}, () => Array(7).fill(''));
   a[0] = makeSampleHeader(['時間 (%)','A群','A群','A群','B群','B群','B群']);
@@ -349,11 +370,11 @@ $('run').onclick=()=> {
   if((test==='anova'&&selected.length<3)||(test!=='anova'&&(selected.length!==2||selected[0]===selected[1]))){showError('t検定では異なる2群、ANOVAでは3群以上を選んでください。');return;}
   if(test==='paired'&&!$('paired-confirm').checked){showError('両群が同じ被験者順に並んでいることを確認し、チェックを入れてください。');return;}
   const payload={spm1dVersion:$('spm-version').value,cells:matrix,hasTime:$('has-time').checked,test,groups:[...selected],alpha:+$('alpha').value,pairedConfirmed:$('paired-confirm').checked,posthoc:$('posthoc').checked};
-  snapshot={payload,title:$('plot-title').value,xlabel:$('xlabel').value,ylabel:$('ylabel').value,at:new Date().toISOString()};
+  snapshot={payload,groupNameSources:sampleGroupSources(matrix,selected),title:$('plot-title').value,xlabel:$('xlabel').value,ylabel:$('ylabel').value,at:new Date().toISOString()};
   expandedEffectPlots.clear();
   plotSettings={};result=undefined;$('result-content').hidden=true;$('empty-result').hidden=true;$('result-tag').textContent='解析中';setBusy(true);
   if(!engine){
-    const worker=engine=new Worker('./worker.js?v=20261219-guides');
+    const worker=engine=new Worker('./worker.js?v=20261219-result-groups');
     worker.onmessage=({data})=>{
       if(engine!==worker) return;
       if(data.type==='status')$('status').textContent=data.text;
@@ -422,24 +443,24 @@ function effectPlot(test, id, adjusted=false) {
     cohen_d_pooled:'2群の平均差をプールした標本標準偏差で割った効果量です。Welch検定でもこの定義を使用します。',
     eta_squared:'群間平方和を全平方和で割った効果量です。独立した一元配置ANOVAでは偏η²と一致します。'
   }[effect.metric];
-  return `<details class="effect-disclosure" data-effect-id="${id}"${expandedEffectPlots.has(id)?' open':''}><summary>効果量曲線</summary>${plotSection(id,'効果量曲線',chartSVG({series:[{values:effect.values,color:'#149489'}],clusters:test.clusters,adjusted,title:label,ylabel:label}),`<p data-user-content>${esc(test.label)}</p><p class="muted">${caption}</p><p class="muted">全入力時点の効果量を表示します（101ポイントの入力なら101点）。背景と横棒はSPMで有意と判定された区間です。</p>${effect.metric==='eta_squared'?'':'<p class="muted">正の値は比較の先頭の群が高く、負の値は後の群が高いことを示します。</p>'}`)}</details>`;
+  return `<details class="effect-disclosure" data-effect-id="${id}"${expandedEffectPlots.has(id)?' open':''}><summary>効果量曲線</summary>${plotSection(id,'効果量曲線',chartSVG({series:[{values:effect.values,color:'#149489'}],clusters:test.clusters,adjusted,title:label,ylabel:label}),`<p data-user-content>${esc(resultComparisonLabel(test))}</p><p class="muted">${caption}</p><p class="muted">全入力時点の効果量を表示します（101ポイントの入力なら101点）。背景と横棒はSPMで有意と判定された区間です。</p>${effect.metric==='eta_squared'?'':'<p class="muted">正の値は比較の先頭の群が高く、負の値は後の群が高いことを示します。</p>'}`)}</details>`;
 }
 function renderResults() {
   $('empty-result').hidden=true;$('result-content').hidden=false;$('result-tag').textContent='解析完了';$('result-tag').className='tag done';
   plotCounter=0;
   const main=result.main, isT=result.test!=='anova';
-  let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p data-user-content>${result.groups.map(g=>`${esc(g.name)}: n = ${g.n}`).join(' / ')}</p></div>`;
+  let html=`<div class="result-summary"><strong>${main.reject?'有意差が検出されました':'有意差は検出されませんでした'}</strong><p>${esc($('test').selectedOptions[0].text)} · α = ${result.alpha} · ${result.x.length}時点</p><p data-user-content>${result.groups.map(g=>`${esc(resultGroupName(g.name))}: n = ${g.n}`).join(' / ')}</p></div>`;
   snapshot.monochrome=monochrome;
   snapshot.highlight=highlight;
   html+=`<div class="chart-actions"><button id="toggle-color" type="button" aria-pressed="${monochrome}">${monochrome?'カラーに切替':'モノクロに切替'}</button><button id="toggle-highlight" type="button" aria-pressed="${highlight}">有意区間ハイライト：${highlight?'ON':'OFF'}</button></div><p class="muted">横棒は有意区間。* p &lt; 0.05、** p &lt; 0.01（事後比較はBonferroni補正後p値）。有意水準0.10でp ≥ 0.05の場合はp値を表示します。</p>`;
-  const meanSvg=chartSVG({series:result.groups.map((g,i)=>({values:g.mean,color:colors[i%colors.length],name:g.name})),lower:result.groups.map(g=>g.lower),upper:result.groups.map(g=>g.upper),clusters:main.clusters,title:snapshot.title,ylabel:snapshot.ylabel});
+  const meanSvg=chartSVG({series:result.groups.map((g,i)=>({values:g.mean,color:colors[i%colors.length],name:resultGroupName(g.name)})),lower:result.groups.map(g=>g.lower),upper:result.groups.map(g=>g.upper),clusters:main.clusters,title:snapshot.title,ylabel:snapshot.ylabel});
   const legend=`<p class="muted">帯は各群の点ごとの95%信頼区間（Studentのt分布）。${highlight?(monochrome?'灰色':'黄色')+'の背景と横棒':'横棒'}は主検定の有意区間です。${isT?'':'ANOVAの有意区間は、少なくとも1群が異なる区間を示します。'}</p>`;
   html+=plotSection('mean-plot',snapshot.title+' — 平均波形と95%信頼区間',meanSvg,legend);
   html+=plotSection('spm-plot',isT?'SPM {t}':'SPM {F}',chartSVG({series:[{values:main.statistic,color:'#245b8c'}],threshold:main.threshold,clusters:main.clusters,title:isT?'SPM t statistic':'SPM F statistic',ylabel:isT?'SPM {t}':'SPM {F}',twoTailed:isT}),`<p class="muted">${monochrome?'灰色':'赤'}の破線はSPMの臨界値です。波形の全時点に対する推論を行っています。</p>`);
   html+=effectPlot(main,'effect-plot');
   html+='<h3 style="margin-top:24px">有意区間</h3><p class="muted">開始・終了は四捨五入した整数で表示します。グラフの有意区間とCSV・JSONには元の精度の値を使用します。</p>'+clusterTable(main);
   if(result.posthocSkipped)html+='<p class="notice">ANOVAが有意でないため、事後比較は実行していません。</p>';
-  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true,adjusted:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+effectPlot(t,`effect-posthoc-${i}`,true)+clusterTable(t,true);});}
+  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+resultComparisonLabel(t),chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:resultComparisonLabel(t),ylabel:'SPM {t}',twoTailed:true,adjusted:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+effectPlot(t,`effect-posthoc-${i}`,true)+clusterTable(t,true);});}
   if(result.warnings.length)html+=`<p class="notice">解析ライブラリからのメッセージ：\n${result.warnings.map(esc).join('\n')}</p>`;
   html+='<div class="exports"><button id="save-csv">結果表 CSV</button><button id="save-json">データ・設定・結果 JSON</button><button id="save-data">入力データ TSV</button></div><p class="muted">有意差が検出されないことは、同等性を意味しません。95%信頼区間の帯は同時信頼帯ではありません。</p>';
   html+=`<p class="muted">spm1d ${esc(result.spm1dVersion)} · ${esc(new Date(snapshot.at).toLocaleString())}</p>`;

@@ -1,4 +1,4 @@
-import {messages} from './translations.mjs?v=20261219-guides';
+import {messages} from './translations.mjs?v=20261219-result-groups';
 
 export const languages = ['ja', 'en', 'it'];
 let language = 'ja';

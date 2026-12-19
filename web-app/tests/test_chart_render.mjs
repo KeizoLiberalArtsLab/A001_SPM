@@ -51,7 +51,7 @@ test('monochrome uses grayscale and distinct line types; annotations use the app
 
 
 test('effect curve renders every point and highlights only significant SPM intervals',()=>{
- const context={expandedEffectPlots:new Set(),makeAxis,tickLabel,plotCounter:0,plotSettings:{},highlight:true,result:{x:Array.from({length:101},(_,i)=>i)},snapshot:{xlabel:'time (%)'},esc:String,num:String,plotSection:(id,title,svg,caption)=>`<section id="${id}">${title}${svg}${caption}</section>`};
+ const context={resultComparisonLabel:t=>t.label,expandedEffectPlots:new Set(),makeAxis,tickLabel,plotCounter:0,plotSettings:{},highlight:true,result:{x:Array.from({length:101},(_,i)=>i)},snapshot:{xlabel:'time (%)'},esc:String,num:String,plotSection:(id,title,svg,caption)=>`<section id="${id}">${title}${svg}${caption}</section>`};
  vm.createContext(context);vm.runInContext(fn,context);
  vm.runInContext(source.slice(source.indexOf('function effectPlot('),source.indexOf('function renderResults()')),context);
  const effect={effectSize:{metric:'cohen_dz',values:Array.from({length:101},(_,i)=>Math.sin(i/20))},clusters:[{start:20.5,end:40.7,p:.01,significant:true},{start:60,end:70,p:.2,significant:false}]};

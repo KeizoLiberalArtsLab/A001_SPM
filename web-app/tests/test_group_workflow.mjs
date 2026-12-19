@@ -177,3 +177,18 @@ assert.equal(vm.runInContext('JSON.stringify(imported.columns.map(c=>c.included)
 assert.equal(el('rename-selected').disabled,true);
 assert.equal(vm.runInContext('imported.rows[4][2]',ctx),'1');
 console.log('Selected-column rename passed: multiple targets, other names, source data and analysis checkboxes preserved.');
+
+setLanguage('ja');el('sample').onclick();
+vm.runInContext("snapshot={groupNameSources:sampleGroupSources(trimMatrix(),['A群','B群','C群'])};result={groups:[{name:'A群'},{name:'B群'},{name:'C群'}]}",ctx);
+for(const [lang,a,b,c] of [['en','Group A','Group B','Group C'],['it','Gruppo A','Gruppo B','Gruppo C'],['ja','A群','B群','C群']]){
+ setLanguage(lang);
+ assert.equal(vm.runInContext("resultGroupName('A群')",ctx),a);
+ assert.equal(vm.runInContext("resultGroupName('B群')",ctx),b);
+ assert.equal(vm.runInContext("resultGroupName('C群')",ctx),c);
+ assert.equal(vm.runInContext("resultComparisonLabel({label:'A群 / C群'})",ctx),`${a} / ${c}`);
+}
+vm.runInContext("cells[0][1]='User group';snapshot={groupNameSources:sampleGroupSources(trimMatrix(),['User group'])}",ctx);
+setLanguage('en');assert.equal(vm.runInContext("resultGroupName('User group')",ctx),'User group');
+vm.runInContext("sampleHeader=undefined;snapshot={groupNameSources:sampleGroupSources(trimMatrix(),['A群'])}",ctx);
+assert.equal(vm.runInContext("resultGroupName('A群')",ctx),'A群');
+console.log('Result group localization passed: sample legends and comparisons follow language; custom/imported names stay intact.');
