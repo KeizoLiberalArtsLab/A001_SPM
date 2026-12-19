@@ -1,10 +1,11 @@
-import {initializeLanguage, translate} from './i18n.mjs?v=20261219-multi-rename';
+import {initializeLanguage, translate} from './i18n.mjs?v=20261219-guides';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
 const localization = initializeLanguage();
 const colors = ['#2270c7', '#e07844', '#149489', '#a467b5', '#b39322', '#507c95'];
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const expandedEffectPlots = new Set();
 let cells = [], groups = [], selected = [], engine, result, snapshot, busy = false;
 let changeTimer;
 let sampleHeader;
@@ -349,9 +350,10 @@ $('run').onclick=()=> {
   if(test==='paired'&&!$('paired-confirm').checked){showError('両群が同じ被験者順に並んでいることを確認し、チェックを入れてください。');return;}
   const payload={spm1dVersion:$('spm-version').value,cells:matrix,hasTime:$('has-time').checked,test,groups:[...selected],alpha:+$('alpha').value,pairedConfirmed:$('paired-confirm').checked,posthoc:$('posthoc').checked};
   snapshot={payload,title:$('plot-title').value,xlabel:$('xlabel').value,ylabel:$('ylabel').value,at:new Date().toISOString()};
+  expandedEffectPlots.clear();
   plotSettings={};result=undefined;$('result-content').hidden=true;$('empty-result').hidden=true;$('result-tag').textContent='解析中';setBusy(true);
   if(!engine){
-    const worker=engine=new Worker('./worker.js?v=20261207-spm-versions');
+    const worker=engine=new Worker('./worker.js?v=20261219-guides');
     worker.onmessage=({data})=>{
       if(engine!==worker) return;
       if(data.type==='status')$('status').textContent=data.text;
@@ -412,6 +414,16 @@ function clusterTable(test, adjusted=false) {
   return `<div class="table-scroll"><table class="results-table"><thead><tr><th>開始</th><th>終了</th><th>${adjusted?'補正後クラスターp値':'クラスターp値'}</th></tr></thead><tbody>${significant.map(c=>`<tr><td>${num(c.start,0)}</td><td>${num(c.end,0)}</td><td>${esc(pLabel(adjusted?c.pAdjusted:c.p))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function plotSection(id,title,svg,caption='') {return `<section class="chart-card"><h3>${id==='mean-plot'?`<span data-user-content>${esc(snapshot.title)}</span> — <span>平均波形と95%信頼区間</span>`:id.startsWith('posthoc-')?`<span>事後比較: </span><span data-user-content>${esc(title.slice(6))}</span>`:esc(title)}</h3><div id="${id}">${svg}</div>${caption}<div class="chart-actions"><button data-svg="${id}">SVGを保存</button><button data-png="${id}">PNGを保存</button></div></section>`;}
+function effectPlot(test, id, adjusted=false) {
+  const effect=test.effectSize;
+  const label={cohen_dz:"Cohen’s d_z",cohen_d_pooled:"Cohen’s d",eta_squared:'η²'}[effect.metric];
+  const caption={
+    cohen_dz:'対応差の平均を対応差の標本標準偏差で割った効果量です。',
+    cohen_d_pooled:'2群の平均差をプールした標本標準偏差で割った効果量です。Welch検定でもこの定義を使用します。',
+    eta_squared:'群間平方和を全平方和で割った効果量です。独立した一元配置ANOVAでは偏η²と一致します。'
+  }[effect.metric];
+  return `<details class="effect-disclosure" data-effect-id="${id}"${expandedEffectPlots.has(id)?' open':''}><summary>効果量曲線</summary>${plotSection(id,'効果量曲線',chartSVG({series:[{values:effect.values,color:'#149489'}],clusters:test.clusters,adjusted,title:label,ylabel:label}),`<p data-user-content>${esc(test.label)}</p><p class="muted">${caption}</p><p class="muted">全入力時点の効果量を表示します（101ポイントの入力なら101点）。背景と横棒はSPMで有意と判定された区間です。</p>${effect.metric==='eta_squared'?'':'<p class="muted">正の値は比較の先頭の群が高く、負の値は後の群が高いことを示します。</p>'}`)}</details>`;
+}
 function renderResults() {
   $('empty-result').hidden=true;$('result-content').hidden=false;$('result-tag').textContent='解析完了';$('result-tag').className='tag done';
   plotCounter=0;
@@ -424,13 +436,15 @@ function renderResults() {
   const legend=`<p class="muted">帯は各群の点ごとの95%信頼区間（Studentのt分布）。${highlight?(monochrome?'灰色':'黄色')+'の背景と横棒':'横棒'}は主検定の有意区間です。${isT?'':'ANOVAの有意区間は、少なくとも1群が異なる区間を示します。'}</p>`;
   html+=plotSection('mean-plot',snapshot.title+' — 平均波形と95%信頼区間',meanSvg,legend);
   html+=plotSection('spm-plot',isT?'SPM {t}':'SPM {F}',chartSVG({series:[{values:main.statistic,color:'#245b8c'}],threshold:main.threshold,clusters:main.clusters,title:isT?'SPM t statistic':'SPM F statistic',ylabel:isT?'SPM {t}':'SPM {F}',twoTailed:isT}),`<p class="muted">${monochrome?'灰色':'赤'}の破線はSPMの臨界値です。波形の全時点に対する推論を行っています。</p>`);
+  html+=effectPlot(main,'effect-plot');
   html+='<h3 style="margin-top:24px">有意区間</h3><p class="muted">開始・終了は四捨五入した整数で表示します。グラフの有意区間とCSV・JSONには元の精度の値を使用します。</p>'+clusterTable(main);
   if(result.posthocSkipped)html+='<p class="notice">ANOVAが有意でないため、事後比較は実行していません。</p>';
-  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true,adjusted:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+clusterTable(t,true);});}
+  if(result.posthoc.length){html+='<p class="notice">事後比較は近似的手法です。比較ごとに平滑性を推定する制約があるため、主検定と合わせて解釈してください。Bonferroni補正はα / 全ペア数を使用しています。</p>';result.posthoc.forEach((t,i)=>{html+=plotSection(`posthoc-${i}`,'事後比較: '+t.label,chartSVG({series:[{values:t.statistic,color:'#245b8c'}],threshold:t.threshold,clusters:t.clusters,title:t.label,ylabel:'SPM {t}',twoTailed:true,adjusted:true}),`<p class="muted">${t.comparisons}比較 · 検定ごとのα = ${num(t.alpha,6)}</p>`)+effectPlot(t,`effect-posthoc-${i}`,true)+clusterTable(t,true);});}
   if(result.warnings.length)html+=`<p class="notice">解析ライブラリからのメッセージ：\n${result.warnings.map(esc).join('\n')}</p>`;
   html+='<div class="exports"><button id="save-csv">結果表 CSV</button><button id="save-json">データ・設定・結果 JSON</button><button id="save-data">入力データ TSV</button></div><p class="muted">有意差が検出されないことは、同等性を意味しません。95%信頼区間の帯は同時信頼帯ではありません。</p>';
   html+=`<p class="muted">spm1d ${esc(result.spm1dVersion)} · ${esc(new Date(snapshot.at).toLocaleString())}</p>`;
   $('result-content').innerHTML=html;
+  $('result-content').querySelectorAll('[data-effect-id]').forEach(box=>box.addEventListener('toggle',()=>{if(box.open)expandedEffectPlots.add(box.dataset.effectId);else expandedEffectPlots.delete(box.dataset.effectId);}));
   $('toggle-color').onclick=()=>{monochrome=!monochrome;renderResults();};
   $('toggle-highlight').onclick=()=>{highlight=!highlight;renderResults();};
   $('result-content').querySelectorAll('svg[data-plot-id]').forEach(svg=>{

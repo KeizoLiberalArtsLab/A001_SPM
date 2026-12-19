@@ -3,9 +3,16 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Excelから波形を貼り付けて、SPM1Dのt検定・一元配置分散分析をブラウザで実行。">
-  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261219-multi-rename">
+  <title>SPM Waveform Lab</title><link rel="stylesheet" href="style.css?v=20261219-guides">
 </head>
 <body>
+<div id="local-file-help" hidden role="alert" style="padding:20px;margin:20px;border:2px solid #d69a00;background:#fff0a8;color:#192c40">
+<strong>起動方法 / How to start / Come avviare</strong>
+<p>index.htmlを直接開くとデータを読み込めません。フォルダ内の Start-Mac.command（Mac）または Start-Windows.cmd（Windows）を開いてください。Python 3が必要です。起動したターミナルは開いたままにしてください。</p>
+<p>To load data, launch Start-Mac.command (Mac) or Start-Windows.cmd (Windows) from this folder. Python 3 is required. Keep the terminal open.</p>
+<p>Per caricare i dati, avvia Start-Mac.command (Mac) o Start-Windows.cmd (Windows) dalla cartella. Serve Python 3. Lascia aperto il terminale.</p>
+</div>
+<script>if(location.protocol==='file:')document.getElementById('local-file-help').hidden=false;</script>
 <header class="topbar"><div class="brand-controls"><a class="brand" href="./"><span class="brand-icon">∿</span> SPM <span class="brand-light">Waveform Lab</span></a><label class="language-control"><span class="sr-only">言語</span><select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option><option value="it" lang="it">Italiano</option></select></label></div><span class="badge">ブラウザ内で解析</span><img class="university-logo" src="assets/hokusho-university.png" alt="北翔大学 HOKUSHO UNIVERSITY" width="2172" height="724"></header>
 <main>
   <div class="intro"><div><p class="eyebrow">波形の違いを、見える結果に。</p><h1>ファイルを読み込んで、SPM解析。</h1><p class="lede">Excel・CSVの内容を確認し、グループ間の波形の差を解析できます。</p></div></div>
@@ -105,40 +112,17 @@
         <p>研究報告には、各群の被験者数、対応の有無、前処理・時間正規化の方法、解析範囲、検定方法、有意水準、事後比較の補正方法、使用したspm1dのバージョン、SPM閾値、有意区間とp値を残してください。このアプリでは、入力・設定・解析結果をJSONとして保存できます。</p>
       </div>
     </details>
-    <details id="reporting-spm" lang="en">
-      <summary>Writing about SPM in a paper: examples and references</summary>
-      <div class="spm-guide-content">
-        <p>Replace the bracketed text with the settings and data actually used. Use the spm1d version shown in the analysis results or export, not the app version. Choose only the test sentence that matches your study design.</p>
-
-        <h3>Methods: common wording</h3>
-        <p>We used one-dimensional statistical parametric mapping (SPM1D) as implemented in the Python package spm1d (version [version]; Pataky, 2012) to compare [outcome] waveforms over [analysis domain, e.g., 0–100% of the gait cycle]. Waveforms were [describe preprocessing, alignment, and time normalization, if used], with [number] samples per waveform.</p>
-
-        <h3>Methods: choose one test</h3>
-        <ul>
-          <li><strong>Paired t-test:</strong> We compared [condition A] and [condition B] in the same [n] participants using a two-tailed paired SPM{t} test.</li>
-          <li><strong>Independent t-test, equal variances:</strong> We compared [group A, n = …] and [group B, n = …] using a two-tailed independent-samples SPM{t} test assuming equal variances.</li>
-          <li><strong>Independent t-test, unequal variances:</strong> We compared [group A, n = …] and [group B, n = …] using a two-tailed unequal-variance (Welch-type) SPM{t} test for independent samples.</li>
-          <li><strong>One-way ANOVA:</strong> We compared [list groups and sample sizes] using a one-way between-subjects SPM{F} ANOVA assuming equal variances. This example is not for repeated-measures ANOVA.</li>
-        </ul>
-        <p>If multiple trials from a participant were combined, describe how the participant-level waveform was constructed. Do not count repeated trials as independent participants.</p>
-
-        <h3>Methods: inference and optional post hoc comparisons</h3>
-        <p>The critical SPM threshold was determined using random field theory at α = [value, e.g., 0.05] across the analysis domain (Pataky, 2016). We report the extent of each significant cluster and its cluster-level p-value.</p>
-        <p><strong>Add only if post hoc comparisons were used:</strong> Following a significant omnibus SPM{F} test, all group pairs were compared using two-tailed equal-variance SPM{t} tests. We applied a Bonferroni correction across the [m] pairwise comparisons (α per comparison = [α]/[m]). Smoothness was estimated separately for each pair, so we interpreted the post hoc results alongside the omnibus test.</p>
-
-        <h3>Results: example wording</h3>
-        <p>For [test or contrast], the SPM{t} [or SPM{F}] field crossed the critical threshold at [value], with a significant cluster spanning [start] to [end] [units] (cluster-level p = [value]).</p>
-        <p>For a post hoc contrast, identify the groups and report the Bonferroni-adjusted cluster p-value. Cluster boundaries describe the observed interval; they do not establish the exact onset or end of an effect.</p>
-
-        <h3>References</h3>
-        <ol>
-          <li>Pataky, T. C. (2012). One-dimensional statistical parametric mapping in Python. <i>Computer Methods in Biomechanics and Biomedical Engineering, 15</i>(3), 295–301. <a href="https://doi.org/10.1080/10255842.2010.527837" target="_blank" rel="noopener noreferrer">doi:10.1080/10255842.2010.527837</a></li>
-          <li>Pataky, T. C. (2016). rft1d: Smooth one-dimensional random field upcrossing probabilities in Python. <i>Journal of Statistical Software, 71</i>(7), 1–22. <a href="https://doi.org/10.18637/jss.v071.i07" target="_blank" rel="noopener noreferrer">doi:10.18637/jss.v071.i07</a></li>
-        </ol>
-      </div>
-    </details>
-    <details id="reporting-spm-ja" lang="ja" translate="no" data-user-content>
-      <summary>SPM解析の論文での書き方：日本語の例文と参考文献</summary>
+<details id="effect-guide"><summary>SPMと効果量：考え方・参考情報</summary><div class="spm-guide-content">
+  <p>SPMは波形全体を考慮して差のある区間を推論し、効果量は各時点での差の大きさを記述します。色付き区間は効果量の検定結果や信頼区間ではありません。</p>
+  <p>対応あり：d_z(t) = mean(A−B) / SD(A−B)。独立2群：d(t) = (mean(A)−mean(B)) / s_p、s_p² = ((n_A−1)s_A² + (n_B−1)s_B²) / (n_A+n_B−2)。ANOVA：η²(t) = SS_between / SS_total。</p>
+  <p>対応ありのd_zは条件間の相関に依存します。独立2群のdと直接同一視しないでください。ANOVAのη²は0〜1で、差の方向は示しません。</p>
+  <p>有意区間だけを選んで効果量を要約すると、差の大きさを過大評価する選択バイアスが生じます。全時点の曲線を確認し、確証的な区間評価には事前に定めた区間や独立したデータを使用してください。効果量の大小は研究分野・測定の意味と合わせて解釈してください。</p>
+  <p>この曲線は記述的な点推定です。効果量の信頼区間や、小標本補正を行うHedges’ gは表示していません。</p>
+  <ul><li><a href="https://spm1d.org/spm1d-v0.5/theory/effectsize.html" target="_blank" rel="noopener noreferrer">spm1d: Effect sizes</a></li>
+  <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3840331/" target="_blank" rel="noopener noreferrer">Lakens (2013): Calculating and reporting effect sizes</a></li>
+  <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2949251/" target="_blank" rel="noopener noreferrer">Kriegeskorte et al. (2010): Circular analysis / selection bias</a></li></ul></div></details>
+    <details id="reporting-spm">
+      <summary>SPM解析の論文での書き方：例文と参考文献</summary>
       <div class="spm-guide-content">
         <p>［ ］内は実際のデータや解析設定に置き換えてください。バージョンにはアプリのバージョンではなく、解析結果画面または出力ファイルに記載されたspm1dのバージョンを記入します。研究デザインに合う検定の例文を一つ選んでください。</p>
 
@@ -164,12 +148,13 @@
 
         <h3>参考文献</h3>
         <ol>
-          <li><strong>spm1dの原著：</strong>Pataky, T. C. (2012). One-dimensional statistical parametric mapping in Python. <i>Computer Methods in Biomechanics and Biomedical Engineering, 15</i>(3), 295–301. <a href="https://doi.org/10.1080/10255842.2010.527837" target="_blank" rel="noopener noreferrer">doi:10.1080/10255842.2010.527837</a></li>
-          <li><strong>一次元ランダム場理論の実装：</strong>Pataky, T. C. (2016). rft1d: Smooth one-dimensional random field upcrossing probabilities in Python. <i>Journal of Statistical Software, 71</i>(7), 1–22. <a href="https://doi.org/10.18637/jss.v071.i07" target="_blank" rel="noopener noreferrer">doi:10.18637/jss.v071.i07</a></li>
+          <li>Pataky, T. C. (2012). One-dimensional statistical parametric mapping in Python. <i>Computer Methods in Biomechanics and Biomedical Engineering, 15</i>(3), 295–301. <a href="https://doi.org/10.1080/10255842.2010.527837" target="_blank" rel="noopener noreferrer">doi:10.1080/10255842.2010.527837</a></li>
+          <li>Pataky, T. C. (2016). rft1d: Smooth one-dimensional random field upcrossing probabilities in Python. <i>Journal of Statistical Software, 71</i>(7), 1–22. <a href="https://doi.org/10.18637/jss.v071.i07" target="_blank" rel="noopener noreferrer">doi:10.18637/jss.v071.i07</a></li>
         </ol>
       </div>
     </details>
+
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261219-multi-rename"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261219-guides"></script>
 </body></html>

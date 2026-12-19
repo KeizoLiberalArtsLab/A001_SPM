@@ -48,3 +48,20 @@ test('monochrome uses grayscale and distinct line types; annotations use the app
  assert(unhighlighted.includes('>**</text>'));
  context.highlight=true;assert(context.chartSVG(args).includes('class="significance-highlight"'));
 });
+
+
+test('effect curve renders every point and highlights only significant SPM intervals',()=>{
+ const context={expandedEffectPlots:new Set(),makeAxis,tickLabel,plotCounter:0,plotSettings:{},highlight:true,result:{x:Array.from({length:101},(_,i)=>i)},snapshot:{xlabel:'time (%)'},esc:String,num:String,plotSection:(id,title,svg,caption)=>`<section id="${id}">${title}${svg}${caption}</section>`};
+ vm.createContext(context);vm.runInContext(fn,context);
+ vm.runInContext(source.slice(source.indexOf('function effectPlot('),source.indexOf('function renderResults()')),context);
+ const effect={effectSize:{metric:'cohen_dz',values:Array.from({length:101},(_,i)=>Math.sin(i/20))},clusters:[{start:20.5,end:40.7,p:.01,significant:true},{start:60,end:70,p:.2,significant:false}]};
+ const svg=context.effectPlot(effect,'effect-plot');
+ assert(svg.startsWith('<details'));assert(!svg.includes('data-effect-id="effect-plot" open'));
+ context.expandedEffectPlots.add('effect-plot');assert(context.effectPlot(effect,'effect-plot').includes('data-effect-id="effect-plot" open'));
+ assert(svg.includes('Cohen’s d_z'));assert.equal((svg.match(/class="significance-highlight"/g)||[]).length,1);
+ const curve=svg.match(/<path d="(M[^"]+)" fill="none" stroke="#149489"/)[1];
+ assert.equal((curve.match(/L/g)||[]).length,100);
+ assert(context.effectPlot({...effect,clusters:[]},'effect-plot').includes('Cohen’s d_z'));
+ assert(!context.effectPlot({...effect,clusters:[]},'effect-plot').includes('significance-highlight'));
+
+});

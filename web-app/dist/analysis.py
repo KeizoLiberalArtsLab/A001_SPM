@@ -25,6 +25,29 @@ def infer(field, alpha, two_tailed=False):
 
 
 
+def effect_size(ys, kind):
+    """Pointwise descriptive estimates, independent of cluster selection."""
+    if kind == 'anova':
+        grand = np.vstack(ys).mean(axis=0)
+        between = sum(len(y) * (y.mean(axis=0) - grand)**2 for y in ys)
+        within = sum(((y - y.mean(axis=0))**2).sum(axis=0) for y in ys)
+        values = between / (between + within)
+        metric = 'eta_squared'
+    elif kind == 'paired':
+        differences = ys[0] - ys[1]
+        values = differences.mean(axis=0) / differences.std(axis=0, ddof=1)
+        metric = 'cohen_dz'
+    else:
+        a, b = ys
+        pooled = np.sqrt(((len(a)-1)*a.var(axis=0, ddof=1)
+                          + (len(b)-1)*b.var(axis=0, ddof=1)) / (len(a)+len(b)-2))
+        values = (a.mean(axis=0) - b.mean(axis=0)) / pooled
+        metric = 'cohen_d_pooled'
+    if not np.isfinite(values).all():
+        raise ValueError('効果量を計算できません。データの分散を確認してください。')
+    return {'metric': metric, 'values': values.tolist()}
+
+
 def analyze(payload):
     if payload.get('spm1dVersion', SPM_VERSION) != SPM_VERSION:
         raise ValueError('選択したバージョンと解析エンジンが一致しません。')
@@ -104,13 +127,16 @@ def analyze(payload):
             field = spm1d.stats.anova1(np.vstack(ys), np.repeat(np.arange(len(ys)), [len(y) for y in ys]), cov_model='iid') if SPM_V05 else spm1d.stats.anova1(ys, equal_var=True)
         inf = infer(field, alpha, two_tailed=kind != 'anova')
         main = inference_result(inf, 'One-way ANOVA' if kind == 'anova' else f'{selected[0]} / {selected[1]}')
+        main['effectSize'] = effect_size(ys, kind)
         posthoc = []
         if kind == 'anova' and payload.get('posthoc') and inf.h0reject:
             count = len(ys) * (len(ys) - 1) // 2
             for i, j in combinations(range(len(ys)), 2):
                 pair = independent_ttest(ys[i], ys[j], equal_var=True)
                 pi = infer(pair, alpha / count, two_tailed=True)
-                posthoc.append(inference_result(pi, f'{selected[i]} / {selected[j]}', count))
+                comparison = inference_result(pi, f'{selected[i]} / {selected[j]}', count)
+                comparison['effectSize'] = effect_size([ys[i], ys[j]], 'student')
+                posthoc.append(comparison)
     summaries = []
     for name, y in zip(selected, ys):
         mean = y.mean(axis=0)

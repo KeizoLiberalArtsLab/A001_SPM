@@ -89,3 +89,29 @@ numpy / scipy / matplotlib と spm1d 0.5.1 または 0.4.54 を入れた個別�
 
 ファイル読み込みの検証: `node --test tests/test_import.mjs`
 XLSX/XLS複数シート、行範囲、CSVの引用符・改行・欠測・文字コードを検証します。
+
+
+## 効果量曲線
+
+解析結果に全入力時点（101ポイントの入力なら101点）の効果量を表示します。
+背景と横棒はSPMの有意クラスターです。事後比較ではBonferroni補正を適用した区間を使用します。
+有意差がなくても効果量曲線を表示し、SVG/PNG保存と結果JSONに含めます。
+
+- 対応ありt検定: Cohen’s d_z = 対応差の平均 / 対応差の標本標準偏差。
+- 独立2群（Student・Welch）: Cohen’s d = 群の平均差 / プールした標本標準偏差。Welchのt値から逆算しません。
+- 独立一元配置ANOVA: η² = 群間平方和 / 全平方和。このデザインでは偏η²と一致します。
+- 事後比較: 比較ペアのCohen’s d。dの符号は比較の先頭の群−後の群です。
+
+効果量は記述的な点推定です。色付き区間は効果量の信頼区間ではありません。
+有意区間のみの要約には選択による過大評価の偏りがあり、全曲線を確認してください。
+効果量の信頼区間・Hedges’ gは計算していません。説明は日本語・英語・イタリア語に対応しています。
+
+参考資料:
+
+- [spm1d: Effect sizes](https://spm1d.org/spm1d-v0.5/theory/effectsize.html)
+- [Lakens (2013), Calculating and reporting effect sizes](https://pmc.ncbi.nlm.nih.gov/articles/PMC3840331/)
+- [Kriegeskorte et al. (2010), Circular analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2949251/)
+
+効果量曲線は初期状態では折りたたみ、見出しを押すと表示します。新しい解析では閉じた状態に戻ります。
+
+効果量の参考情報は画面下部の参考情報に掲載しています。論文での書き方は一つの項目に統合し、表示言語（日本語・英語・イタリア語）に合わせて切り替わります。

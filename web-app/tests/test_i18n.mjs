@@ -45,15 +45,16 @@ test('switching and live updates preserve source text and leave field values unt
   setLanguage('ja');localize();assert.equal(text.nodeValue,'解析完了');assert.equal(field.attributes['aria-label'],'タイトル');
 });
 
-test('both manuscript examples retain four test designs and matching citations', () => {
+test('one localized manuscript guide and effect references live in the reference section', () => {
   const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  const section = id => html.split('<details id="' + id + '"')[1].split('</details>')[0];
-  const references = section => [...section.matchAll(/href="(https:\/\/doi\.org\/[^"]+)"/g)].map(m => m[1]);
-  const english = section('reporting-spm'), japanese = section('reporting-spm-ja');
-  assert.match(english, /lang="en"/);
-  assert.match(japanese, /lang="ja" translate="no" data-user-content/);
-  assert.equal((english.match(/<li><strong>/g) || []).length, 4);
-  assert.equal((japanese.split('<ol>')[0].match(/<li><strong>/g) || []).length, 4);
-  assert.equal(references(japanese).length, 2);
-  assert.deepEqual(references(japanese), references(english));
+  const manuscript=html.split('<details id="reporting-spm">')[1].split('</details>')[0];
+  assert(!html.includes('reporting-spm-ja'));
+  assert.equal((manuscript.split('<ol>')[0].match(/<li><strong>/g)||[]).length,4);
+  assert.equal((manuscript.match(/href="https:\/\/doi.org/g)||[]).length,2);
+  for(const text of [...manuscript.matchAll(/>([^<>]+)</g)].map(m=>m[1].trim()).filter(t=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(t))){
+    for(const lang of ['en','it'])assert.notEqual(translate(text,lang),text);
+  }
+  const guide=html.split('<details id="effect-guide">')[1].split('</details>')[0];
+  assert(guide.includes('PMC3840331'));assert(guide.includes('PMC2949251'));
+  assert(html.indexOf('<details id="effect-guide">')>html.indexOf('id="spm-guide-title"'));
 });

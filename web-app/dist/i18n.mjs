@@ -1,4 +1,4 @@
-import {messages} from './translations.mjs?v=20261219-multi-rename';
+import {messages} from './translations.mjs?v=20261219-guides';
 
 export const languages = ['ja', 'en', 'it'];
 let language = 'ja';
