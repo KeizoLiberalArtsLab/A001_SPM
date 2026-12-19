@@ -164,3 +164,16 @@ el('apply-file').onclick();
 assert.equal(el('file-error').hidden,true);
 assert.equal(vm.runInContext('trimMatrix().length',ctx),102);
 console.log('Fixed 101-point range passed: start/end linkage, independent header and insufficient-data rejection.');
+
+const selectionBefore=vm.runInContext('JSON.stringify(imported.columns.map(c=>c.included))',ctx);
+const summaryNameBefore=vm.runInContext('imported.columns[1].name',ctx);
+for(const index of ['2','3'])el('file-columns').events.change({target:{dataset:{renameColumn:index},checked:true}});
+assert.equal(el('rename-selected').disabled,false);
+el('rename-to').value='Selected group';el('rename-selected').onclick();
+assert.equal(vm.runInContext('imported.columns[2].name',ctx),'Selected group');
+assert.equal(vm.runInContext('imported.columns[3].name',ctx),'Selected group');
+assert.equal(vm.runInContext('imported.columns[1].name',ctx),summaryNameBefore);
+assert.equal(vm.runInContext('JSON.stringify(imported.columns.map(c=>c.included))',ctx),selectionBefore);
+assert.equal(el('rename-selected').disabled,true);
+assert.equal(vm.runInContext('imported.rows[4][2]',ctx),'1');
+console.log('Selected-column rename passed: multiple targets, other names, source data and analysis checkboxes preserved.');

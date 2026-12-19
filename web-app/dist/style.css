@@ -27,3 +27,5 @@
 #file-preview .data-range-row>td,#file-preview .data-range-row>th:first-child{background:#edf8ef}.import-controls .data-range-field input{background:#edf8ef;border-color:#bdd9c4}.data-range-field::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.45em;background:#edf8ef;border:1px solid #bdd9c4;border-radius:2px;vertical-align:-.05em}
 
 #file-preview .data-range-row:nth-child(odd)>td,#file-preview .data-range-row:nth-child(odd)>th:first-child{background:#f7fcf8}
+
+.rename-column-cell{display:flex;align-items:center;gap:10px}.rename-column-cell input[type=checkbox]{flex-shrink:0}.rename-column-cell:has(input[type=checkbox]:checked){background:#e8f1ff;outline:2px solid #82b5ff;border-radius:5px}

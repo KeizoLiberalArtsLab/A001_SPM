@@ -1,5 +1,8 @@
 // Japanese source text maps to English and Italian UI translations.
 export const messages = {
+  "選択した列のグループ名を変更": ["Rename selected columns", "Rinomina le colonne selezionate"],
+  "{0}列を一括変更の対象に選択": ["Select column {0} for bulk renaming", "Seleziona la colonna {0} per rinominarla in blocco"],
+  "選択した{0}列を「{1}」に変更しました。「解析用の表に反映」で適用してください。": ["Renamed {0} selected columns to “{1}”. Click “Apply to analysis table” to apply.", "Rinominate {0} colonne selezionate in “{1}”. Fai clic su “Applica alla tabella di analisi” per applicare."],
   "開始行から101ポイント分のデータがありません。データ開始行を確認してください。": ["There are fewer than 101 data points from the start row. Check the data start row.", "Dalla riga iniziale non ci sono 101 punti dati. Controlla la riga iniziale dei dati."],
   "時間": ["Time", "Tempo"],
   "JSONの形式を確認してください。": ["Check the JSON format.", "Controlla il formato JSON."],

@@ -1,4 +1,4 @@
-import {initializeLanguage, translate} from './i18n.mjs?v=20261219-101-points';
+import {initializeLanguage, translate} from './i18n.mjs?v=20261219-multi-rename';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
@@ -46,7 +46,7 @@ function renderImportedColumns() {
   const hasTime=$('file-time-mode').value!=='none';
   $('file-columns').innerHTML=imported.columns.map(c=>{
     const time=hasTime&&c.index===0;
-    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td class="source-first-row" data-user-content>${esc(extractTrialId(imported.rows[0]?.[c.index]))}</td><td class="source-second-row" data-user-content>${esc(imported.rows[1]?.[c.index]??'')}</td><td class="source-group-name"${c.original?' data-user-content':''}>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力">`}</td></tr>`;
+    return `<tr><td>${time?'時間・行番号':`<input type="checkbox" data-use-column="${c.index}" aria-label="${colName(c.index)}列を解析に使用" ${c.included?'checked':''}>`}</td><td>${colName(c.index)}</td><td class="source-first-row" data-user-content>${esc(extractTrialId(imported.rows[0]?.[c.index]))}</td><td class="source-second-row" data-user-content>${esc(imported.rows[1]?.[c.index]??'')}</td><td class="source-group-name"${c.original?' data-user-content':''}>${esc(c.original||'（空欄）')}</td><td>${time?'横軸に使用':`<span class="rename-column-cell"><input type="checkbox" data-rename-column="${c.index}" aria-label="${colName(c.index)}列を一括変更の対象に選択" ${c.renameSelected?'checked':''}><input type="text" data-column-name="${c.index}" aria-label="${colName(c.index)}列のグループ名" value="${esc(c.name)}" placeholder="グループ名を入力"></span>`}</td></tr>`;
   }).join('');
   updateImportedSummary();
 }
@@ -57,6 +57,7 @@ function updateImportedSummary() {
   const previous=$('rename-from').value;
   const names=[...new Set(imported.columns.filter(c=>!(c.index===0&&$('file-time-mode').value!=='none')).map(c=>c.name.trim()).filter(Boolean))];
   $('rename-from').innerHTML=names.map(n=>`<option value="${esc(n)}" ${n===previous?'selected':''}>${esc(n)}</option>`).join('');
+  $('rename-selected').disabled=!imported.columns.some(c=>c.renameSelected&&!(c.index===0&&$('file-time-mode').value!=='none'));
   $('rename-group').disabled=!names.length;$('applied-file').textContent='';
 }
 $('file-columns').addEventListener('input',e=>{
@@ -64,9 +65,21 @@ $('file-columns').addEventListener('input',e=>{
   imported.columns[Number(index)].name=e.target.value;updateImportedSummary();
 });
 $('file-columns').addEventListener('change',e=>{
+  const renameIndex=e.target.dataset.renameColumn;
+  if(renameIndex!==undefined&&imported?.columns){imported.columns[Number(renameIndex)].renameSelected=e.target.checked;updateImportedSummary();return;}
   const index=e.target.dataset.useColumn;if(index===undefined||!imported?.columns)return;
   imported.columns[Number(index)].included=e.target.checked;updateImportedSummary();
 });
+$('rename-selected').onclick=()=>{
+  if(!imported?.columns)return;
+  const to=$('rename-to').value.trim();
+  if(!to){fileError('新しいグループ名を入力してください。');return;}
+  const chosen=imported.columns.filter(c=>c.renameSelected&&!(c.index===0&&$('file-time-mode').value!=='none'));
+  if(!chosen.length)return;
+  chosen.forEach(c=>{c.name=to;c.renameSelected=false;});
+  $('file-error').hidden=true;renderImportedColumns();$('rename-to').value='';
+  $('column-edit-status').textContent=`選択した${chosen.length}列を「${to}」に変更しました。「解析用の表に反映」で適用してください。`;
+};
 $('rename-group').onclick=()=>{
   if(!imported?.columns)return;
   const from=$('rename-from').value,to=$('rename-to').value.trim();
