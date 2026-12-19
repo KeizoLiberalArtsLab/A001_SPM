@@ -88,9 +88,9 @@ console.log('Clear workflow passed: Excel, CSV preview/applied data, reload and 
 
 // JSON metadata is applied together with the selected data, after preview.
 const jsonSource={title:'Trunk (side bent)',graphdata:[
-  {type:'Mean',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',data:[1,2,3]},
-  {filename:'C0001.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:3,data:[1,2,3]},
-  {filename:'D0023.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:3,data:[2,3,4]}]};
+  {type:'Mean',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',data:Array.from({length:101},(_,i)=>i+1)},
+  {filename:'C0001.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:101,data:Array.from({length:101},(_,i)=>i+1)},
+  {filename:'D0023.c3d',type:'LINK_MODEL_BASED',folder:'Original',name:'Trunk_Angle',Y_axis_label:'Angle (deg)',frames:101,data:Array.from({length:101},(_,i)=>i+2)}]};
 const jsonBuffer=new TextEncoder().encode(JSON.stringify(jsonSource)).buffer;
 el('plot-title').value='Before';el('ylabel').value='Before';
 await el('data-file').events.change({target:{files:[{name:'example.json',size:jsonBuffer.byteLength,arrayBuffer:async()=>jsonBuffer}],value:''}});
@@ -101,7 +101,7 @@ assert.equal(vm.runInContext('imported.columns.filter(c=>c.included).length',ctx
 assert(el('file-columns').innerHTML.includes('D0023'));
 el('apply-file').onclick();
 assert.equal(el('plot-title').value,jsonSource.title);assert.equal(el('ylabel').value,'Angle (deg)');
-assert.equal(vm.runInContext('trimMatrix().length',ctx),4);
+assert.equal(vm.runInContext('trimMatrix().length',ctx),102);
 assert.equal(vm.runInContext('trimMatrix()[0].length',ctx),3);
 el('clear').onclick();assertCleared();
 console.log('JSON workflow passed: preview, summary exclusion, source metadata, apply labels and clear.');
@@ -151,3 +151,16 @@ el('header-row').value='5';el('header-row').events.change();
 assert.equal(el('data-start').value,originalStart);
 assert.equal(el('data-end').value,originalEnd);
 console.log('Independent row settings passed: changing header row preserves data start/end and updates highlight.');
+
+el('data-start').value='7';el('data-start').events.input();
+assert.equal(el('data-end').value,'107');
+assert.equal(el('header-row').value,'5');
+el('apply-file').onclick();
+assert.equal(el('file-error').hidden,false);
+assert(el('file-error').textContent.includes('101'));
+el('data-start').value='6';el('data-start').events.input();
+assert.equal(el('data-end').value,'106');
+el('apply-file').onclick();
+assert.equal(el('file-error').hidden,true);
+assert.equal(vm.runInContext('trimMatrix().length',ctx),102);
+console.log('Fixed 101-point range passed: start/end linkage, independent header and insufficient-data rejection.');

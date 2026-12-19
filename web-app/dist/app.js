@@ -1,4 +1,4 @@
-import {initializeLanguage, translate} from './i18n.mjs?v=20261216-localized-time';
+import {initializeLanguage, translate} from './i18n.mjs?v=20261219-101-points';
 import {makeAxis, tickLabel} from './plot-axis.mjs';
 import {FILE_LIMIT, decodeCSV, parseCSV, readWorksheet, suggestHeaderRow, describeColumns, prepareColumnTable, extractTrialId, parseVisual3DJSON} from './data-import.mjs?v=20261216-json';
 const $ = id => document.getElementById(id);
@@ -28,7 +28,7 @@ function previewFile() {
 function setImportedRows(parsed) {
   imported.rows=parsed.rows;previewPage=0;
   const header=parsed.header??suggestHeaderRow(parsed.rows);
-  $('header-row').value=String(header);$('data-start').value=String(header+1);$('data-end').value=String(parsed.rows.length);
+  $('header-row').value=String(header);$('data-start').value=String(header+1);$('data-end').value=String(header+101);
   const visual3d=header===5 && /^(?:ITEM)?$/i.test(parsed.rows[4]?.[0]?.trim()||'') && parsed.rows[2]?.some(v=>/^(mean|std dev)$/i.test(v));
   $('file-time-mode').value=parsed.timeMode??(visual3d?'normalize':'source');
   ['header-row','data-start','data-end'].forEach(id=>$(id).max=String(parsed.rows.length));
@@ -126,10 +126,21 @@ $('preview-next').onclick=()=>{if(imported?.rows&&(previewPage+1)*50<imported.ro
 $('header-row').addEventListener('change',()=>{
   if(imported?.rows){$('file-error').hidden=true;resetImportedColumns();previewFile();}
 });
-['data-start','data-end'].forEach(id=>$(id).addEventListener('input',()=>previewFile()));
+function updateDataEnd() {
+  const start=Number($('data-start').value);
+  $('data-end').value=Number.isInteger(start)&&start>=2?String(start+100):'';
+  if(imported?.rows){
+    $('layout-note').textContent=`グループ名: ${$('header-row').value}行目 / データ開始: ${$('data-start').value}行目。プレビューで確認し、必要なら変更してください。`;
+    previewFile();
+  }
+}
+$('data-start').addEventListener('input',updateDataEnd);
+$('data-start').addEventListener('change',updateDataEnd);
 $('apply-file').onclick=()=>{
   if(!imported?.rows)return;
   try{
+    updateDataEnd();
+    if(Number($('data-end').value)>imported.rows.length)throw new Error('開始行から101ポイント分のデータがありません。データ開始行を確認してください。');
     const table=prepareColumnTable(imported.rows,Number($('header-row').value),Number($('data-start').value),Number($('data-end').value),imported.columns,$('file-time-mode').value);
     invalidate();clearTimeout(changeTimer);$('error').hidden=true;$('file-error').hidden=true;selected=[];
     $('has-time').checked=true;

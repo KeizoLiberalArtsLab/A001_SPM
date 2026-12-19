@@ -21,7 +21,7 @@
         <p class="muted">プレビューを確認し、「解析用の表に反映」を押してください。反映するまでは、下の入力表と解析対象は切り替わりません。</p>
         <div class="raw-preview"><table id="file-preview" aria-label="読み込んだファイルの内容"></table></div>
         <div class="preview-pager"><button id="preview-prev" class="small">前の50行</button><span id="preview-page" class="muted"></span><button id="preview-next" class="small">次の50行</button></div>
-        <div class="import-controls"><label class="group-header-field">グループ名の行<input id="header-row" type="number" min="1" value="1"></label><label class="data-range-field">データ開始行<input id="data-start" type="number" min="2" value="2"></label><label class="data-range-field">データ終了行<input id="data-end" type="number" min="2"></label></div>
+        <div class="import-controls"><label class="group-header-field">グループ名の行<input id="header-row" type="number" min="1" value="1"></label><label class="data-range-field">データ開始行<input id="data-start" type="number" min="2" value="2"></label><label class="data-range-field">データ終了行<input id="data-end" type="number" min="2" readonly></label></div>
         <p id="layout-note" class="muted"></p>
         <div class="import-controls"><label>横軸の扱い<select id="file-time-mode"><option value="source">A列の値を時間として使用</option><option value="normalize">A列は行番号として扱い、0〜100%に設定</option><option value="none">時間列なし（波形のみ）。横軸は0〜100%</option></select></label></div>
         <section class="column-config" aria-labelledby="column-title"><h3 id="column-title">グループ名・解析する列を確認</h3>
@@ -171,5 +171,5 @@
     </details>
   </section>
 </main><footer>SPM Waveform Lab <span>入力データはサーバーへ送信・保存しません。ページを閉じると消去されます。</span></footer>
-<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261216-independent-rows"></script>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="app.js?v=20261219-101-points"></script>
 </body></html>
